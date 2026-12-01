@@ -1,0 +1,51 @@
+/* MXNestSpirit 4.4 — habillage MX Cut : gris Cool Gray 9C/10C, accent bleu pétrole.
+   Sobre, une seule couleur d'accent, pas de dégradé. */
+:root{
+  --bg:#5c5f63; --pane:#666a6e; --pane-2:#6e7276; --field:#4f5256;
+  --line:#7b7f83; --line-soft:#73777b;
+  --ink:#f4f5f6; --ink-dim:#d3d6d9; --ink-faint:#b4b8bc;
+  --mx:#1f7a86; --mx-dark:#18626c; --mx-soft:#3a95a1;
+  --ok:#8fd4a8; --warn:#ffd27a; --err:#ff9a8f;
+  --r:3px;
+}
+body{background:var(--bg)}
+.mark::first-letter{color:inherit}
+.mark{font-weight:600;letter-spacing:.02em}
+.primary{background:var(--mx);border-color:var(--mx-dark);color:#fff;font-weight:600}
+.primary:hover:not(:disabled){background:var(--mx-soft)}
+.gauge.mid i,.gauge i{background:var(--mx)}
+.gauge.good i{background:var(--ok)}
+input:focus,select:focus,button:focus{border-color:var(--mx);box-shadow:0 0 0 1px rgba(31,122,134,.45)}
+.check input,.inkrow input[type=checkbox]{accent-color:var(--mx)}
+.result.done .metrage{color:#fff}
+
+/* ---------- onglets ---------- */
+.tabs{display:flex;gap:2px;margin:-4px 0 10px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1 1 0;background:transparent;border:none;border-bottom:2px solid transparent;
+  border-radius:0;color:var(--ink-dim);padding:7px 4px 6px;font-size:11.5px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:#fff;border-bottom-color:var(--mx);font-weight:600}
+
+/* onglet Nesting : tout le calcul, rien des finitions */
+body[data-tab="nest"] #finitions, body[data-tab="nest"] #atelier, body[data-tab="nest"] #encres{display:none}
+/* onglets outils : seul le bloc de l'onglet, déplié, en pleine largeur */
+body[data-tab="finitions"] .left, body[data-tab="atelier"] .left, body[data-tab="encres"] .left{display:none}
+body:not([data-tab="nest"]) .side > section{display:none}
+body[data-tab="finitions"] #finitions, body[data-tab="atelier"] #atelier, body[data-tab="encres"] #encres{display:block}
+body:not([data-tab="nest"]) .side{width:100% !important;flex:1 1 auto !important}
+body:not([data-tab="nest"]) .side > section .fold-head{display:none}
+body:not([data-tab="nest"]) .side > section{border:none;background:transparent;padding:0}
+body:not([data-tab="nest"]) #log{display:none}
+body:not([data-tab="nest"]) .atsub:first-of-type{border-top:none;padding-top:0;margin-top:0}
+
+/* petit « ? » d'aide à côté des options */
+.help{display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;
+  background:var(--field);color:var(--ink-dim);font-size:10px;margin-left:4px;cursor:help;border:1px solid var(--line)}
+body{padding-bottom:12px !important}
+.stage{background:#4a4d51 !important;border-color:var(--line) !important}
+#preview{background:#4a4d51}
+@media (max-width: 639px) { .stage{max-height:200px;overflow:hidden} #preview{max-height:200px;width:100%;object-fit:contain} }
+.result{background:var(--pane);border:1px solid var(--line)}
+
+#tabhint{margin:0 0 8px;min-height:0}
+body[data-tab="nest"] #tabhint{display:none}

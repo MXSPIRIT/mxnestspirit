@@ -231,3 +231,25 @@ button:disabled{opacity:.38;cursor:default}
   .finitions.folded{padding-bottom:7px}
 }
 #log:empty{display:none}
+
+/* 4.4 atelier */
+.atsub{margin:12px 0 4px;padding-top:8px;border-top:1px solid var(--line-soft);font-weight:600;font-size:11px}
+.atsub small{font-weight:400;opacity:.6;margin-left:6px}
+.colrow{display:grid;grid-template-columns:16px minmax(80px,1fr) 40px 34px minmax(90px,130px);gap:6px;align-items:center;padding:3px 4px;border-bottom:1px solid var(--line-soft);font-size:11px}
+.colrow i{width:14px;height:14px;border:1px solid var(--line);display:block}
+.colrow em{font-style:normal;opacity:.6;text-align:right}
+.colrow input[type=color]{width:30px;height:20px;padding:0;border:none;background:none}
+.colrow.changed{background:#2a2f36}
+
+/* 4.4 : la colonne de gauche défile elle aussi (Atelier, Encres sous l'aperçu) */
+@media (min-width: 640px) {
+  .left{overflow-y:auto;overflow-x:hidden;padding-right:4px}
+  .stage{min-height:260px}
+}
+
+/* 4.4 : marge en bas pour que le dernier bloc reste atteignable même quand
+   la fenêtre du panneau dépasse de l'écran (portable, écran 1080p). */
+body{padding-bottom:160px}
+@media (min-width: 640px) { .side{padding-bottom:160px} body{padding-bottom:8px} }
+
+#athint{white-space:normal;word-break:break-word}
