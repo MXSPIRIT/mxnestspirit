@@ -9,7 +9,10 @@
     var a = (args || []).map(function (v) { return '"' + esc(v) + '"'; }).join(',');
     cs.evalScript(fn + '(' + a + ')', function (r) { cb(String(r)); });
   }
+  /* 4.4.2 — textes en anglais quand le panneau est en EN */
+  function T(key, vars, fr) { var s = (window.I18N && I18N.t(key, vars)); return s ? s : fr; }
   function say(msg, kind) {
+    if (window.I18N && I18N.host) msg = I18N.host(msg);
     var h = $('athint'); if (!h) return;
     h.textContent = msg; h.className = 'hint' + (kind ? ' ' + kind : '');
     var lg = $('log'); if (lg) lg.textContent = (lg.textContent ? lg.textContent + '\n' : '') + msg;
@@ -35,12 +38,12 @@
   /* ---------- events réservoir ---------- */
   $('evgo').addEventListener('click', function () {
     if (busy) return;
-    lockA(true); say('Pose des events réservoir…');
+    lockA(true); say(T('at.m.evbusy', null, 'Pose des events réservoir…'));
     call('mxnsEvents', [num('evlen', 10), num('evang', 135), num('evmarge', 1.5), num('evech', 100), cutNames(),
                         $('evdel').checked ? 'true' : 'false'], function (t) {
       var f = t.split('\t');
       if (f[0] !== 'OK') say(f[1] || t, 'err');
-      else say('Events réservoir : ' + f[1] + ' coupes posées' + (f[2] === '1' ? ' dans la zone tracée.' : ' sur toute la pièce.'));
+      else say(T('at.m.evok', { n: f[1], where: f[2] === '1' ? T('at.m.evzone', null, '') : T('at.m.evall', null, '') }, 'Events réservoir : ' + f[1] + ' coupes posées' + (f[2] === '1' ? ' dans la zone tracée.' : ' sur toute la pièce.')));
       lockA(false);
     });
   });
@@ -99,10 +102,10 @@
   $('pcon').addEventListener('change', function () { $('pcmm').disabled = !$('pcon').checked; });
   $('abgo').addEventListener('click', function () {
     if (busy) return;
-    if (typeof ClipperLib === 'undefined') { say('Clipper absent du panneau.', 'err'); return; }
+    if (typeof ClipperLib === 'undefined') { say(T('at.m.noclip', null, 'Clipper absent du panneau.'), 'err'); return; }
     var bleed = 0, pc = $('pcon').checked ? num('pcmm', 0.3) : 0;
-    if (bleed < 0 || pc < 0) { say('Valeurs négatives interdites.', 'warn'); return; }
-    lockA(true); say('Lecture des contours…');
+    if (bleed < 0 || pc < 0) { say(T('at.m.neg', null, 'Valeurs négatives interdites.'), 'warn'); return; }
+    lockA(true); say(T('at.m.reading', null, 'Lecture des contours…'));
     call('mxnsGetCuts', [cutNames(), '0.08'], function (txt) {
       var lines = txt.split('\n');
       if (lines[0].indexOf('ERR') === 0) { say(lines[0].split('\t')[1], 'err'); lockA(false); return; }
@@ -121,7 +124,7 @@
         rows.push(it.idx + '|' + (bleed > 0 ? offsetOuter(it.rings, bleed) : '') + '|' + outerRing(it.rings) + '|' +
                   (pc > 0 ? offsetOuter(it.rings, pc) : ''));
       });
-      if (!rows.length) { say('Aucun contour exploitable.', 'warn'); lockA(false); return; }
+      if (!rows.length) { say(T('at.m.nocontour', null, 'Aucun contour exploitable.'), 'warn'); lockA(false); return; }
       call('mxnsAutoBleed', [rows.join(';'), cutNames(), $('pcname').value || 'PleineChair'], function (t2) {
         var g = t2.split('\t');
         try {
@@ -133,10 +136,11 @@
           }
         } catch (eW) { }
         if (g[0] !== 'OK') { say(g[1] || t2, 'err'); lockA(false); return; }
-        var msg = rows.length + ' pièce(s)' + (g[6] === '1' ? ' (sélection)' : ' (tout le document)');
-        msg += ' : ' + (+g[3] ? g[3] + ' coupe(s) CutContour créée(s)' : 'CutContour déjà présente');
-        if (+g[4]) msg += ', ' + g[4] + ' coupe(s) ' + ($('pcname').value || 'PleineChair') + ' à +' + pc + ' mm';
-        if (+g[5]) msg += ', ' + g[5] + ' échec(s)' + (g[7] ? ' — ' + g[7] : '');
+        var msg = T('at.m.parts', { n: rows.length, scope: g[6] === '1' ? T('at.m.sel', null, '') : T('at.m.doc', null, '') },
+                    rows.length + ' pièce(s)' + (g[6] === '1' ? ' (sélection)' : ' (tout le document)'));
+        msg += ' : ' + (+g[3] ? T('at.m.cc', { n: g[3] }, g[3] + ' coupe(s) CutContour créée(s)') : T('at.m.ccok', null, 'CutContour déjà présente'));
+        if (+g[4]) msg += ', ' + T('at.m.pcok', { n: g[4], name: $('pcname').value || 'PleineChair', mm: pc }, g[4] + ' coupe(s) ' + ($('pcname').value || 'PleineChair') + ' à +' + pc + ' mm');
+        if (+g[5]) msg += ', ' + T('at.m.fails', { n: g[5] }, g[5] + ' échec(s)') + (g[7] ? ' — ' + g[7] : '');
         say(msg + '.', +g[5] ? 'warn' : null);
         lockA(false);
       });
@@ -184,7 +188,7 @@
   }
   $('colload').addEventListener('click', function () {
     if (busy) return;
-    lockA(true); say('Lecture des couleurs…');
+    lockA(true); say(T('at.m.colreading', null, 'Lecture des couleurs…'));
     call('mxnsColorList', [num('coltol', 2)], function (t) {
       var lines = t.split('\n');
       if (lines[0].indexOf('ERR') === 0) { say(lines[0].split('\t')[1], 'err'); lockA(false); return; }
@@ -196,7 +200,7 @@
         else if (f[0] === 'C') colors.push({ id: f[1], key: f[2], hex: f[3], n: +f[4], merged: +f[5] });
       });
       renderColors();
-      say(colors.length + ' couleur(s) ' + (sel ? 'dans la sélection.' : 'dans le document.') + ' Choisis les nouvelles, puis Appliquer.');
+      say(T('at.m.colfound', { n: colors.length, scope: sel ? T('at.m.colinsel', null, '') : T('at.m.colindoc', null, '') }, colors.length + ' couleur(s) ' + (sel ? 'dans la sélection.' : 'dans le document.') + ' Choisis les nouvelles, puis Appliquer.'));
       lockA(false);
     });
   });
@@ -208,12 +212,12 @@
       var sp = textToSpec(c.txt.value); if (!sp) { bad++; return; }
       map.push(c.id + '=' + sp);
     });
-    if (!map.length) { say('Aucune nouvelle couleur choisie.', 'warn'); return; }
+    if (!map.length) { say(T('at.m.colnone', null, 'Aucune nouvelle couleur choisie.'), 'warn'); return; }
     lockA(true);
     call('mxnsColorApply', [map.join(';')], function (t) {
       var f = t.split('\t');
       if (f[0] !== 'OK') say(f[1] || t, 'err');
-      else say(map.length + ' couleur(s) remplacée(s), ' + f[1] + ' usage(s) modifié(s)' + (bad ? ', ' + bad + ' valeur(s) illisible(s)' : '') + '. Annuler pour revenir.');
+      else say(T('at.m.colok', { n: map.length, u: f[1], bad: bad ? T('at.m.colbad', { n: bad }, '') : '' }, map.length + ' couleur(s) remplacée(s), ' + f[1] + ' usage(s) modifié(s)' + (bad ? ', ' + bad + ' valeur(s) illisible(s)' : '') + '. Annuler pour revenir.'));
       lockA(false);
       if (f[0] === 'OK') $('colload').click();
     });
@@ -222,7 +226,7 @@
     if (busy) return;
     lockA(true);
     call('mxnsUndo', [], function (t) {
-      say(t.indexOf('OK') === 0 ? 'Recoloration annulée.' : t, t.indexOf('OK') === 0 ? null : 'err');
+      say(t.indexOf('OK') === 0 ? T('at.m.colundone', null, 'Recoloration annulée.') : t, t.indexOf('OK') === 0 ? null : 'err');
       lockA(false); $('colload').click();
     });
   });

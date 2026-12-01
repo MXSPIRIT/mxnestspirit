@@ -119,7 +119,77 @@ var I18N = (function () {
     'msg.widthdel': 'Roll width {n} mm forgotten.',
     'msg.reset': 'Everything reset — {n} tag(s) removed from the document.',
     'msg.noplan': 'No layout found.',
-    'msg.single': 'Computing on a single core…'
+    'msg.single': 'Computing on a single core…',
+
+    /* 4.4.2 — onglets, Atelier, bulles d'aide */
+    'tab.finish': 'Finishing',
+    'tab.workshop': 'Workshop',
+    'tab.inks': 'Inks',
+    'lbl.atelier': 'Workshop: tank vents, bleed, colours',
+    'at.ev': 'Tank vents',
+    'at.evsub': 'select the part (+ a rough path around the area if you want)',
+    'at.evlen': 'Cut length (mm)',
+    'at.evang': 'Pattern angle (°)',
+    'at.evmarge': 'Edge margin (mm)',
+    'at.evech': 'Spacing (%)',
+    'at.evdel': 'Delete the area path',
+    'at.evgo': 'Add the vents',
+    'at.ab': 'Cut lines in one click',
+    'at.absub': 'selection, otherwise the whole document — the artwork is never touched',
+    'at.pc': '2nd through-cut (mm)',
+    'at.pcname': '2nd cut colour',
+    'at.abgo': 'Create the cuts',
+    'at.abnote': 'Cut 1: CutContour flush with the part (created only if the part has none). Cut 2: through vinyl + liner, offset outwards, on its own layer.',
+    'at.col': 'Recolour the kit',
+    'at.colsub': 'selection, otherwise the whole document',
+    'at.colload': 'Load the colours',
+    'at.colapply': 'Apply',
+    'at.colundo': 'Undo',
+    'at.coltol': 'Merge close tints',
+    'tt.evlen': 'Length of each vent slit. 10 mm = pattern measured on the YZ 2022.',
+    'tt.evang': 'Chevron direction. 135° = original pattern.',
+    'tt.evmarge': 'No slit closer to the part edge than this distance.',
+    'tt.evech': '100 % = 8.1 mm between slits. Higher = fewer slits.',
+    'tt.pc': 'Through-cut (vinyl + liner) placed outside the 1st cut. Weed, then the plotter cuts again: no more scissors.',
+    'tt.pcname': 'Name of the spot colour and layer of the 2nd pass, to set it separately on the plotter (more pressure).',
+    'tt.coltol': 'Difference (in %) under which two tints are treated as one colour.',
+    'tt.hybrid': 'Sparrow + V10 as a fallback',
+    'tt.sheetlist': 'Saved roll widths',
+    'tt.sptime': 'TOTAL time of the Sparrow phase, all runs included. 0 = automatic from the search level',
+    'tt.dobleed': 'On the selection if there is one, otherwise the whole document',
+    'tt.dofill': 'Select a logo in Illustrator, then click',
+    'ph.inknew': 'New name for the ticked ink',
+
+    'at.m.evbusy': 'Adding the tank vents…',
+    'at.m.evok': 'Tank vents: {n} cuts added {where}',
+    'at.m.evzone': 'inside the drawn area.',
+    'at.m.evall': 'over the whole part.',
+    'at.m.noclip': 'Clipper missing from the panel.',
+    'at.m.neg': 'Negative values are not allowed.',
+    'at.m.reading': 'Reading the contours…',
+    'at.m.nocontour': 'No usable contour.',
+    'at.m.parts': '{n} part(s) {scope}',
+    'at.m.sel': '(selection)',
+    'at.m.doc': '(whole document)',
+    'at.m.cc': '{n} CutContour cut(s) created',
+    'at.m.ccok': 'CutContour already there',
+    'at.m.pcok': '{n} {name} cut(s) at +{mm} mm',
+    'at.m.fails': '{n} failure(s)',
+    'at.m.colreading': 'Reading the colours…',
+    'at.m.colfound': '{n} colour(s) {scope} Pick the new ones, then Apply.',
+    'at.m.colinsel': 'in the selection.',
+    'at.m.colindoc': 'in the document.',
+    'at.m.colnone': 'No new colour chosen.',
+    'at.m.colok': '{n} colour(s) replaced, {u} use(s) changed{bad}. Undo to go back.',
+    'at.m.colbad': ', {n} unreadable value(s)',
+    'at.m.colundone': 'Recolouring undone.',
+
+    /* messages renvoyés par Illustrator (en français) */
+    'host.Aucun document ouvert': 'No document open',
+    'host.Aucune coupe : la zone ne recouvre pas la pièce.': 'No cut: the area does not cover the part.',
+    'host.Contour illisible.': 'Unreadable contour.',
+    'host.Pas de contour fermé dans la pièce sélectionnée.': 'No closed contour in the selected part.',
+    'host.Sélectionne la pièce (et si tu veux un tracé grossier autour de la zone réservoir).': 'Select the part (and, if you want, a rough path around the tank area).'
   };
 
   var lang = 'fr';
@@ -141,11 +211,28 @@ var I18N = (function () {
       if (!n.getAttribute('data-fr')) n.setAttribute('data-fr', n.textContent);
       n.textContent = (lang === 'en' && EN[key]) ? EN[key] : n.getAttribute('data-fr');
     }
+    /* 4.4.2 — bulles d'aide (title) et textes d'exemple (placeholder) */
+    var pairs = [['data-i18n-title', 'title'], ['data-i18n-ph', 'placeholder']];
+    for (var p = 0; p < pairs.length; p++) {
+      var list = document.querySelectorAll('[' + pairs[p][0] + ']');
+      for (var j = 0; j < list.length; j++) {
+        var el = list[j], k2 = el.getAttribute(pairs[p][0]), at = pairs[p][1], keep = 'data-fr-' + at;
+        if (!el.hasAttribute(keep)) el.setAttribute(keep, el.getAttribute(at) || '');
+        el.setAttribute(at, (lang === 'en' && EN[k2]) ? EN[k2] : el.getAttribute(keep));
+      }
+    }
     try { window.localStorage.setItem('mxns_lang', lang); } catch (e) { }
   }
 
   function set(l) { lang = l; apply(); }
   function get() { return lang; }
 
-  return { t: t, apply: apply, set: set, get: get };
+  /* 4.4.2 — un message renvoyé en français par Illustrator, traduit s'il est connu */
+  function host(msg) {
+    if (lang !== 'en') return msg;
+    var k = 'host.' + String(msg);
+    return EN[k] || msg;
+  }
+
+  return { t: t, apply: apply, set: set, get: get, host: host };
 })();
