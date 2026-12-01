@@ -1,59 +1,41 @@
-# Publier MXNestSpirit 4.3
+# Publier MXNestSpirit 4.4.1
 
 ## 1. Mettre le dépôt à jour
 
-Sur github.com/MXSPIRIT/mxnestspirit : "Add file" > "Upload files", puis glisse
-le contenu du zip -github dézippé :
+Pousser le commit « 4.4.1 », ou sur github.com/MXSPIRIT/mxnestspirit :
+"Add file" > "Upload files", glisser README.md, README-fr.md, PUBLIER.md et le
+dossier spiritpanel en entier, puis "Commit changes".
 
-- README.md, README-fr.md, LICENSE, PUBLIER.md
-- le dossier spiritpanel en entier
-
-Message de commit :
-`4.3 — structure du fichier respectée, calques cachés, lettrage, nouveau panneau`
-puis "Commit changes".
-
-## 2. Supprimer l'ancienne release
-
-Onglet Releases > clique sur la 4.2 > "Delete" en haut à droite.
-Accepte aussi la suppression du tag.
-
-## 3. Créer la release 4.3
+## 2. Créer la release 4.4.1
 
 Releases > "Create a new release" :
 
-- Tag : v4.3
-- Titre : MXNestSpirit 4.3 — le fichier reste tel quel
+- Tag : v4.4.1
+- Titre : MXNestSpirit 4.4.1 — panneau à onglets, Atelier, logos semés refaits
 - Description : le texte ci-dessous
-- Glisse MXNestSpirit-4.3-panneau.zip dans "Attach binaries"
-  (c'est comme ça que GitHub compte les téléchargements)
+- Glisser MXNestSpirit-4.4.1-panneau.zip dans "Attach binaries"
 - "Publish release"
 
 Texte de la release :
 
     NOUVEAU
-    - Le nesting ne recrée aucun groupe : chaque pièce reste un groupe, un
-      masque ou un tracé, comme dans le fichier. Verrous remis après la pose.
-    - Ce qui est décoché (objet, groupe, calque) est ignoré, ne fait plus
-      planter le calcul et n'est jamais rallumé.
-    - Lettrage : un texte vectorisé reste un seul bloc. Textes non vectorisés,
-      images et traits de gravure imbriqués sans déborder.
-    - Case « Garder chaque groupe entier » (lettrage, laser).
-    - Kits rangés par type (Cutting Layer / Alpha / Graphic / Logos / Text) :
-      chaque pièce est retrouvée sans rien regrouper.
-    - Pièce plus large que la laize : nommée et sélectionnée, au lieu d'une
-      erreur Sparrow incompréhensible.
-    - Nouvelle mise en page, adaptée aux portables.
+    - Panneau à onglets (Nesting, Finitions, Atelier, Encres), compact, pour
+      portable comme pour tour. Habillage sobre gris / bleu pétrole.
+    - Atelier > Events réservoir : coupes d'évacuation d'air en motif réglable
+      (longueur, angle, marge, espacement), rangées dans le groupe de la pièce.
+    - Atelier > Coupes en un clic : CutContour à ras si absente + 2e coupe
+      pleine chair (vinyle + support) décalée vers l'extérieur, sur son calque.
+    - Atelier > Recolorer le kit : toutes les couleurs listées, nouvelles
+      couleurs en un clic, couleurs de coupe jamais touchées, bouton Annuler.
+    - Semer le logo refait : logo lu par son masque, copies recalées après
+      rotation, plus aucune copie posée sur une pièce.
 
     CORRIGÉ
-    - Contours de PDF de découpe pris pour des rectangles.
-    - Remplissage affiché au-dessus de 100 %.
-    - Une pièce verrouillée faisait échouer toute la pose.
-    - Sous-calques mal lus, repères pris pour des pièces.
+    - Une pièce ne dépasse plus de la laize (marge de bord à 0).
+    - Le plan de travail descend jusqu'au bas réel des pièces.
+    - Un point d'ancrage isolé dans le document faisait échouer le nesting :
+      il est maintenant ignoré.
 
-    RAPPEL
-    Sparrow fonctionne sous Windows uniquement. Sur Mac, le panneau retombe sur
-    le moteur intégré : tout marche, sans le gain de 10 %.
-
-## 4. Le lien à partager
-
-    https://github.com/MXSPIRIT/mxnestspirit/releases
+    INSTALLATION
+    Dézipper, double-clic sur install-windows.bat (Mac : install-mac.command),
+    relancer Illustrator : Fenêtre > Extensions > MXNestSpirit.

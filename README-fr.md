@@ -14,6 +14,41 @@ Fait dans un atelier qui produit des kits déco moto depuis 2009.
 
 ---
 
+## Nouveau en 4.4
+
+**Panneau à onglets.** Fini la longue colonne : un petit rectangle avec quatre
+onglets — Nesting, Finitions, Atelier, Encres — qui tient aussi bien sur un
+portable que sur une tour. Nouvel habillage sobre, gris et bleu pétrole.
+
+**Onglet Atelier, trois nouveaux outils :**
+- **Events réservoir.** Tu sélectionnes la pièce (plus, si tu veux, un tracé
+  grossier autour de la zone à percer) : le panneau pose les petites coupes
+  d'évacuation d'air en motif régulier. Longueur de coupe, angle du motif, marge
+  au bord et espacement se règlent. Les coupes vont dans le groupe de la pièce,
+  donc elles la suivent au nesting.
+- **Coupes en un clic.** Crée la CutContour à ras si la pièce n'en a pas, et,
+  en option, une **2e coupe pleine chair** (vinyle + support) décalée vers
+  l'extérieur, dans sa couleur et sur son propre calque. Le dessin n'est
+  jamais touché. Travaille sur la sélection, sinon sur tout le document.
+- **Recolorer le kit.** Le panneau liste toutes les couleurs (fonds, contours,
+  dégradés, textes), tu choisis les nouvelles, Appliquer. Les teintes très
+  proches peuvent être fusionnées. Les couleurs de coupe ne sont jamais
+  touchées, et Annuler revient en arrière.
+
+**Semer le logo, refait.** Le logo est lu par son masque d'écrêtage et plus par
+tout le dessin caché dessous, et chaque copie est recalée après rotation. Les
+copies ne partent plus dans tous les sens et ne se posent plus sur une pièce :
+avant, une pièce qui dépassait un peu du plan était oubliée et sa place passait
+pour libre.
+
+**Corrigé.**
+- Une pièce ne sort plus de la laize : avec une marge de bord à 0, l'arrondi du
+  calcul pouvait la faire dépasser d'1 mm à droite ou à gauche.
+- Le plan de travail descend jusqu'au bas réel des pièces posées. Il était
+  parfois quelques mm trop court et les pièces du bas en dépassaient.
+- **4.4.1 :** un point d'ancrage isolé (ou un tracé vide) dans le document
+  faisait échouer tout le nesting. Il est maintenant ignoré.
+
 ## Nouveau en 4.3
 
 **Le nesting ne touche plus à la structure du fichier.** Aucun groupe n'est

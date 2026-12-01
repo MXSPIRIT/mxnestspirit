@@ -14,6 +14,38 @@ Written in a workshop that has been producing MX graphics kits since 2009.
 
 ---
 
+## What's new in 4.4
+
+**Tabbed panel.** No more long column: a compact panel with four tabs —
+Nesting, Finishing, Workshop, Inks — that fits a laptop as well as a desktop.
+New, plain grey and petrol-blue look.
+
+**Workshop tab, three new tools:**
+- **Tank vents.** Select the part (and, if you want, a rough path around the
+  area to vent): the panel lays out small air-release cuts in a regular
+  pattern. Cut length, pattern angle, edge margin and spacing are adjustable.
+  The cuts go inside the part's group, so they follow it when nesting.
+- **Cut lines in one click.** Creates the CutContour flush with the part if it
+  has none and, optionally, a **second through-cut** (vinyl + liner) offset
+  outwards, in its own colour and on its own layer. The artwork is never
+  touched. Works on the selection, otherwise on the whole document.
+- **Recolour the kit.** The panel lists every colour (fills, strokes,
+  gradients, text); pick the new ones and Apply. Near-identical tints can be
+  merged. Cut colours are never touched, and Undo takes it back.
+
+**Logo fill, rebuilt.** The logo is read from its clipping mask instead of all
+the artwork hidden under it, and each copy is re-aligned after rotation. Copies
+no longer scatter or land on a part: before, a part sticking slightly out of the
+layout was skipped and its space was treated as free.
+
+**Fixed.**
+- A part no longer leaves the roll width: with a 0 edge margin, rounding could
+  push it 1 mm out on the left or right.
+- The artboard now reaches the real bottom of the placed parts. It was
+  sometimes a few mm too short and the bottom parts stuck out.
+- **4.4.1:** a lone anchor point (or an empty path) in the document made the
+  whole nesting fail. It is now ignored.
+
 ## What's new in 4.3
 
 **Nesting no longer touches the file structure.** No group is created, nothing
