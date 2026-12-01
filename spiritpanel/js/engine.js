@@ -893,24 +893,36 @@ var MXNest = (function () {
     var gapPx = Math.round(opt.gap * res); if (gapPx < 0) gapPx = 0;
     var pad = gapPx + 2;
     var usable = Math.floor(opt.sheetWidth * res) - 2 * Math.round(opt.edgeMargin * res);
-    var maxLen = Math.ceil((result.length - opt.edgeMargin) * res) + 2 * pad;
 
-    var sheet = new Sheet(usable + 2 * pad, Math.max(400 + 2 * pad, maxLen));
-    sheet.setBorders(pad, usable);
-    sheet.cap = maxLen;                     /* interdit d'allonger la planche */
-
-    var i, P, m;
+    /* 4.4 — chaque pièce posée DOIT être marquée occupée. Avant, une pièce qui
+       dépassait un peu (bord 0, plan Sparrow) ou qui finissait sous la longueur
+       annoncée était sautée en silence : sa place passait pour libre et les
+       logos se posaient SUR le dessin. On mesure d'abord l'étendue réelle des
+       pièces, on décale tout si besoin, et la feuille est taillée dessus. */
+    var i, P, m, list = [], minX = 0, minY = 0, maxY = 0;
     for (i = 0; i < result.placements.length; i++) {
       P = result.placements[i];
       m = maskFor(P.part, P.angle, res, gapPx);
       if (!m) continue;
       var ox = Math.round((P.x - opt.edgeMargin - (m.bbox[0] - m.offX)) * res) + pad;
       var oy = Math.round((P.y - opt.edgeMargin - (m.bbox[1] - m.offY)) * res) + pad;
-      if (ox < 0 || oy < 0) continue;
-      if (oy + m.h > sheet.h) continue;
-      sheet.stamp(dilatedOf(m), ox, oy);
-      sheet.updateFront(m, ox, oy);
+      list.push({ m: m, ox: ox, oy: oy });
+      if (ox < minX) minX = ox;
+      if (oy < minY) minY = oy;
+      if (oy + m.h > maxY) maxY = oy + m.h;
     }
+    var sx = minX < 0 ? -minX : 0, sy = minY < 0 ? -minY : 0;
+    var maxLen = Math.max(Math.ceil((result.length - opt.edgeMargin) * res) + 2 * pad, maxY + pad);
+
+    var sheet = new Sheet(usable + 2 * pad + sx, Math.max(400 + 2 * pad, maxLen) + sy);
+    sheet.setBorders(pad + sx, usable);
+    sheet.cap = maxLen + sy;                /* interdit d'allonger la planche */
+
+    for (i = 0; i < list.length; i++) {
+      sheet.stamp(dilatedOf(list[i].m), list[i].ox + sx, list[i].oy + sy);
+      sheet.updateFront(list[i].m, list[i].ox + sx, list[i].oy + sy);
+    }
+    var padX = pad + sx, padY = pad + sy;
     sheet.deepScan = true;                  /* on fouille toute la matière posée */
 
     var angles = anglesFor(opt), out = [], guard = 0;
@@ -923,8 +935,8 @@ var MXNest = (function () {
       sheet.updateFront(m, spot.x, spot.y);
       out.push({
         angle: m.angle,
-        x: ((spot.x - pad) / res) + (m.bbox[0] - m.offX) + opt.edgeMargin,
-        y: ((spot.y - pad) / res) + (m.bbox[1] - m.offY) + opt.edgeMargin,
+        x: ((spot.x - padX) / res) + (m.bbox[0] - m.offX) + opt.edgeMargin,
+        y: ((spot.y - padY) / res) + (m.bbox[1] - m.offY) + opt.edgeMargin,
         w: m.bbox[2] - m.bbox[0], h: m.bbox[3] - m.bbox[1]
       });
     }

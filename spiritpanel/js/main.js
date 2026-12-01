@@ -460,7 +460,7 @@
 
     cv.width = Math.max(60, Math.round(sw * scale));
     cv.height = Math.max(40, Math.round(len * scale));
-    ctx.fillStyle = '#1c1c1c';
+    ctx.fillStyle = '#4a4d51';
     ctx.fillRect(0, 0, cv.width, cv.height);
     if (!r) return;
     for (var p = 0; p < r.placements.length; p++) {
