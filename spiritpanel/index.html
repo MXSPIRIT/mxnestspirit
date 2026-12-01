@@ -9,15 +9,15 @@
 <body>
 
 <header>
-  <span class="mark">MXNestSpirit <small style="opacity:.6">4.4.1</small></span>
+  <span class="mark">MXNestSpirit <small style="opacity:.6">4.4.2</small></span>
   <select id="lang" style="width:auto;margin-left:auto;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:2px;font-size:11px"><option value="fr">FR</option><option value="en">EN</option></select>
   <span id="hostinfo" class="host" style="margin-left:8px">connexion…</span>
 </header>
 <nav class="tabs" id="tabs">
   <button data-tab="nest" class="on">Nesting</button>
-  <button data-tab="finitions">Finitions</button>
-  <button data-tab="atelier">Atelier</button>
-  <button data-tab="encres">Encres</button>
+  <button data-tab="finitions" data-i18n="tab.finish">Finitions</button>
+  <button data-tab="atelier" data-i18n="tab.workshop">Atelier</button>
+  <button data-tab="encres" data-i18n="tab.inks">Encres</button>
 </nav>
 <p class="hint" id="tabhint"></p>
 
@@ -50,7 +50,7 @@
   <button id="reset" class="ghost" data-i18n="btn.reset">Tout remettre à zéro</button>
   <button id="diag" class="ghost" data-i18n="btn.diag">Que contient le fichier ?</button>
   <button id="run" class="ghost" disabled data-i18n="btn.run">Nesting V10 seul</button>
-  <button id="hybrid" class="primary" disabled title="Sparrow + V10 en secours" data-i18n="btn.hybrid">Nesting complet</button>
+  <button id="hybrid" class="primary" disabled title="Sparrow + V10 en secours" data-i18n-title="tt.hybrid" data-i18n="btn.hybrid">Nesting complet</button>
   <button id="stop" class="ghost" disabled data-i18n="btn.stop">Stop</button>
   <button id="apply" class="ghost" disabled data-i18n="btn.apply">Appliquer</button>
 </section>
@@ -64,7 +64,7 @@
   <div class="grid3" id="widthsrow">
     <div><label for="maxlen" data-i18n="lbl.maxlen">Long. max (mm)</label><input id="maxlen" type="number" value="0" min="0" step="100"></div>
     <div><label for="sheetlist" data-i18n="lbl.widths">Laizes gardées</label>
-      <select id="sheetlist" title="Laizes enregistrées"></select></div>
+      <select id="sheetlist" title="Laizes enregistrées" data-i18n-title="tt.sheetlist"></select></div>
     <div><label>&nbsp;</label>
       <div style="display:flex;gap:6px">
         <button id="sheetsave" class="ghost" style="flex:1 1 0" data-i18n="btn.widthsave">Garder</button>
@@ -121,7 +121,7 @@
   <div class="grid3">
     <div><label for="sptime" data-i18n="lbl.sptime">Temps Sparrow (s)</label>
       <input id="sptime" type="number" value="0" min="0" max="600" step="5"
-             title="Temps TOTAL de la phase Sparrow, tous essais compris. 0 = automatique selon le niveau de recherche"></div>
+             data-i18n-title="tt.sptime" title="Temps TOTAL de la phase Sparrow, tous essais compris. 0 = automatique selon le niveau de recherche"></div>
     <div></div>
     <div></div>
   </div>
@@ -177,14 +177,14 @@
       </select></div>
     <div><label>&nbsp;</label>
       <button id="dobleed" class="ghost" style="width:100%" data-i18n="btn.bleed"
-              title="Sur la sélection si tu en as une, sinon tout le document">Appliquer le décalage</button></div>
+              data-i18n-title="tt.dobleed" title="Sur la sélection si tu en as une, sinon tout le document">Appliquer le décalage</button></div>
   </div>
   <div class="grid3" style="border-top:1px solid var(--line-soft);padding-top:10px">
     <div><label for="fillmax" data-i18n="lbl.fillmax">Logos dans la chute (max)</label>
       <input id="fillmax" type="number" value="40" min="1" max="500" step="5"></div>
     <div><label>&nbsp;</label>
       <button id="dofill" class="ghost" style="width:100%" data-i18n="btn.fill"
-              title="Sélectionne un logo dans Illustrator, puis clique">Semer le logo</button></div>
+              data-i18n-title="tt.dofill" title="Sélectionne un logo dans Illustrator, puis clique">Semer le logo</button></div>
     <div><label>&nbsp;</label>
       <button id="clearfill" class="ghost" style="width:100%" data-i18n="btn.clearfill">Retirer les logos</button></div>
   </div>
@@ -193,37 +193,37 @@
 </section>
 <section class="pane finitions folded" id="atelier">
   <div class="row fold-head" id="atelier-head">
-    <label>Atelier : events réservoir, fond perdu, couleurs</label>
+    <label data-i18n="lbl.atelier">Atelier : events réservoir, fond perdu, couleurs</label>
     <span class="fold-mark" aria-hidden="true">▸</span>
   </div>
 
-  <div class="atsub">Events réservoir <small>sélectionne la pièce (+ un tracé grossier autour de la zone si tu veux)</small></div>
+  <div class="atsub"><span data-i18n="at.ev">Events réservoir</span> <small data-i18n="at.evsub">sélectionne la pièce (+ un tracé grossier autour de la zone si tu veux)</small></div>
   <div class="grid3">
-    <div><label for="evlen">Longueur coupe (mm)<span class="help" title="Longueur de chaque fente d'aération. 10 mm = motif relevé sur le YZ 2022.">?</span></label><input id="evlen" type="number" value="10" min="3" step="0.5"></div>
-    <div><label for="evang">Angle du motif (°)<span class="help" title="Orientation des chevrons. 135° = motif d'origine.">?</span></label><input id="evang" type="number" value="135" step="5"></div>
-    <div><label for="evmarge">Marge au bord (mm)<span class="help" title="Aucune fente plus près du bord de la pièce que cette distance.">?</span></label><input id="evmarge" type="number" value="1.5" min="0" step="0.5"></div>
+    <div><label for="evlen"><span data-i18n="at.evlen">Longueur coupe (mm)</span><span class="help" data-i18n-title="tt.evlen" title="Longueur de chaque fente d'aération. 10 mm = motif relevé sur le YZ 2022.">?</span></label><input id="evlen" type="number" value="10" min="3" step="0.5"></div>
+    <div><label for="evang"><span data-i18n="at.evang">Angle du motif (°)</span><span class="help" data-i18n-title="tt.evang" title="Orientation des chevrons. 135° = motif d'origine.">?</span></label><input id="evang" type="number" value="135" step="5"></div>
+    <div><label for="evmarge"><span data-i18n="at.evmarge">Marge au bord (mm)</span><span class="help" data-i18n-title="tt.evmarge" title="Aucune fente plus près du bord de la pièce que cette distance.">?</span></label><input id="evmarge" type="number" value="1.5" min="0" step="0.5"></div>
   </div>
   <div class="grid3">
-    <div><label for="evech">Espacement (%)<span class="help" title="100 % = 8,1 mm entre fentes. Plus haut = moins de fentes.">?</span></label><input id="evech" type="number" value="100" min="50" max="300" step="10"></div>
-    <div><label>&nbsp;</label><label class="check" style="margin:0"><input id="evdel" type="checkbox" checked><span>Supprimer le tracé de zone</span></label></div>
-    <div><label>&nbsp;</label><button id="evgo" class="ghost" style="width:100%">Poser les events</button></div>
+    <div><label for="evech"><span data-i18n="at.evech">Espacement (%)</span><span class="help" data-i18n-title="tt.evech" title="100 % = 8,1 mm entre fentes. Plus haut = moins de fentes.">?</span></label><input id="evech" type="number" value="100" min="50" max="300" step="10"></div>
+    <div><label>&nbsp;</label><label class="check" style="margin:0"><input id="evdel" type="checkbox" checked><span data-i18n="at.evdel">Supprimer le tracé de zone</span></label></div>
+    <div><label>&nbsp;</label><button id="evgo" class="ghost" style="width:100%" data-i18n="at.evgo">Poser les events</button></div>
   </div>
 
-  <div class="atsub">Coupes en un clic <small>sélection, sinon tout le document — le dessin n'est jamais touché</small></div>
+  <div class="atsub"><span data-i18n="at.ab">Coupes en un clic</span> <small data-i18n="at.absub">sélection, sinon tout le document — le dessin n'est jamais touché</small></div>
   <div class="grid3">
-    <div><label for="pcmm"><input id="pcon" type="checkbox" checked style="width:auto;vertical-align:middle"> 2e coupe pleine chair (mm)<span class="help" title="Coupe traversante (vinyle + support) posée à l'extérieur de la 1re coupe. On échenille, puis le plotter repasse : plus besoin de ciseaux.">?</span></label>
+    <div><label for="pcmm"><input id="pcon" type="checkbox" checked style="width:auto;vertical-align:middle"> <span data-i18n="at.pc">2e coupe pleine chair (mm)</span><span class="help" data-i18n-title="tt.pc" title="Coupe traversante (vinyle + support) posée à l'extérieur de la 1re coupe. On échenille, puis le plotter repasse : plus besoin de ciseaux.">?</span></label>
       <input id="pcmm" type="number" value="0.3" min="0.1" max="10" step="0.1"></div>
-    <div><label for="pcname">Couleur de la 2e coupe<span class="help" title="Nom du ton direct et du calque de la 2e passe, pour la régler à part dans le plotter (plus de pression).">?</span></label><input id="pcname" type="text" value="PleineChair"></div>
-    <div><label>&nbsp;</label><button id="abgo" class="ghost" style="width:100%">Créer les coupes</button></div>
+    <div><label for="pcname"><span data-i18n="at.pcname">Couleur de la 2e coupe</span><span class="help" data-i18n-title="tt.pcname" title="Nom du ton direct et du calque de la 2e passe, pour la régler à part dans le plotter (plus de pression).">?</span></label><input id="pcname" type="text" value="PleineChair"></div>
+    <div><label>&nbsp;</label><button id="abgo" class="ghost" style="width:100%" data-i18n="at.abgo">Créer les coupes</button></div>
   </div>
-  <p class="inknote" style="margin:4px 0">Coupe 1 : CutContour à ras (créée seulement si la pièce n'en a pas). Coupe 2 : traverse vinyle + support, décalée vers l'extérieur, sur son propre calque.</p>
+  <p class="inknote" style="margin:4px 0" data-i18n="at.abnote">Coupe 1 : CutContour à ras (créée seulement si la pièce n'en a pas). Coupe 2 : traverse vinyle + support, décalée vers l'extérieur, sur son propre calque.</p>
 
-  <div class="atsub">Recolorer le kit <small>sélection, sinon tout le document</small></div>
+  <div class="atsub"><span data-i18n="at.col">Recolorer le kit</span> <small data-i18n="at.colsub">sélection, sinon tout le document</small></div>
   <div class="inkbar">
-    <button id="colload" class="ghost">Charger les couleurs</button>
-    <button id="colapply" class="ghost">Appliquer</button>
-    <button id="colundo" class="ghost">Annuler</button>
-    <label style="margin-left:auto">Fusion teintes proches<span class="help" title="Écart (en %) sous lequel deux teintes sont traitées comme une seule couleur.">?</span> <input id="coltol" type="number" value="2" min="0" max="20" step="1" style="width:46px"></label>
+    <button id="colload" class="ghost" data-i18n="at.colload">Charger les couleurs</button>
+    <button id="colapply" class="ghost" data-i18n="at.colapply">Appliquer</button>
+    <button id="colundo" class="ghost" data-i18n="at.colundo">Annuler</button>
+    <label style="margin-left:auto"><span data-i18n="at.coltol">Fusion teintes proches</span><span class="help" data-i18n-title="tt.coltol" title="Écart (en %) sous lequel deux teintes sont traitées comme une seule couleur.">?</span> <input id="coltol" type="number" value="2" min="0" max="20" step="1" style="width:46px"></label>
   </div>
   <div id="coltable" class="inktable"></div>
   <p class="hint" id="athint"></p>
@@ -240,7 +240,7 @@
   </div>
   <div id="inktable" class="inktable"></div>
   <div class="inkbar">
-    <input id="inknew" type="text" placeholder="Nouveau nom du ton coché">
+    <input id="inknew" type="text" placeholder="Nouveau nom du ton coché" data-i18n-ph="ph.inknew">
     <button id="inkrename" class="ghost" data-i18n="btn.inkrename">Renommer</button>
   </div>
   <p class="inknote" data-i18n="txt.inkscope">Coche une ou plusieurs encres pour les sélectionner ou les renommer. Choisis ce que devient chaque encre dans sa colonne, puis Tout appliquer : toutes les conversions partent d'un seul clic. Sélection si tu en as une, sinon tout le document.</p>
