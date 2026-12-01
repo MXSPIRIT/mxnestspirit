@@ -770,6 +770,31 @@ var CUTTAG = 'MXNCUT:';
     return pieces;
   }
 
+  /* 4.4.1 — garde seulement les contours qui ont une vraie surface :
+     au moins 3 sommets distincts et plus de 0,001 mm². Les coordonnées sont
+     arrondies au 1/100 mm comme dans l'envoi au panneau, pour juger ce que
+     le moteur recevra réellement. */
+  function solidRings(rings) {
+    var out = [], r, i;
+    for (r = 0; r < rings.length; r++) {
+      var ring = rings[r], pts = [], seen = {};
+      if (!ring || ring.length < 3) continue;
+      for (i = 0; i < ring.length; i++) {
+        var x = Math.round(ring[i][0] * 100) / 100, y = Math.round(ring[i][1] * 100) / 100, k = x + ',' + y;
+        if (!seen[k]) { seen[k] = 1; pts.push([x, y]); }
+      }
+      if (pts.length < 3) continue;
+      var a = 0;
+      for (i = 0; i < pts.length; i++) {
+        var p = pts[i], q = pts[(i + 1) % pts.length];
+        a += p[0] * q[1] - q[0] * p[1];
+      }
+      if (Math.abs(a / 2) < 0.001) continue;
+      out.push(ring);
+    }
+    return out;
+  }
+
   /* --- lecture des pièces --- */
   function scan(doc, M, selOnly, regroup, tol) {
     var stat = { orphans: 0, grouped: 0, noArt: 0, byBox: 0, byMask: 0, bySil: 0, off: 0, rebuilt: 0 }, roots = [], i;
@@ -815,6 +840,12 @@ var CUTTAG = 'MXNCUT:';
         fp = { rings: ringsR, cuts: cutsR, src: 'coupe', union: true };
       } else if (it.typename === 'MXNSET') fp = footprint(it.item, M, tol);
       else fp = footprint(it, M, tol);
+      /* 4.4.1 — un point d'ancrage isolé (ou tout objet sans surface : tracé
+         vide, groupe vide) donnait une pièce de taille zéro. Sparrow l'écartait,
+         puis le contrôle final voyait une pièce manquante et TOUT le nesting
+         partait en erreur. Un contour sans surface n'est pas une pièce : on
+         l'enlève, et s'il ne reste rien, l'objet est simplement ignoré. */
+      fp.rings = solidRings(fp.rings);
       if (!fp.rings.length) { stat.orphans++; continue; }
       if (fp.src === 'boîte') stat.byBox++;
       if (fp.src === 'silhouette') stat.bySil++;
@@ -990,6 +1021,7 @@ function _mxnsApply(payload, sheetWidth, lengthMm, fitArtboard, session) {
     }
 
     var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()];
+    var lowestB = null, pulledIn = 0;
     var rect = ab.artboardRect, originX = rect[0], originY = rect[1];
     var rows = String(payload).split(';'), done = 0, miss = 0;
 
@@ -1039,6 +1071,34 @@ function _mxnsApply(payload, sheetWidth, lengthMm, fitArtboard, session) {
       var dxA = originX + tx * MM - Lb, dyA = originY - ty * MM - Tb;
       if (item.typename === 'MXNSET') { for (var mI = 0; mI < item.members.length; mI++) item.members[mI].translate(dxA, dyA, true, true, true, true); }
       else item.translate(dxA, dyA, true, true, true, true);
+      /* 4.4 — une pièce ne doit jamais sortir de la laize : avec un bord à 0, l'arrondi
+         du calcul (1 px = la précision choisie) pouvait la faire dépasser d'1 mm à droite
+         ou à gauche. On la rentre du dépassement mesuré sur ses tracés de coupe. */
+      try {
+        var refsX = (cuts && cuts.length) ? cuts : [item.typename === 'MXNSET' ? item.item : item];
+        var minL = null, maxR = null;
+        for (var rX = 0; rX < refsX.length; rX++) {
+          var gX = refsX[rX].geometricBounds;
+          if (minL === null || gX[0] < minL) minL = gX[0];
+          if (maxR === null || gX[2] > maxR) maxR = gX[2];
+        }
+        var rightEdge = originX + parseFloat(sheetWidth) * MM, shiftX = 0;
+        if (maxR !== null && maxR > rightEdge) shiftX = rightEdge - maxR;
+        if (minL !== null && minL + shiftX < originX) shiftX = originX - minL;
+        if (shiftX && Math.abs(shiftX) <= 5 * MM) {
+          if (item.typename === 'MXNSET') { for (var mJ = 0; mJ < item.members.length; mJ++) item.members[mJ].translate(shiftX, 0, true, true, true, true); }
+          else item.translate(shiftX, 0, true, true, true, true);
+          pulledIn++;
+        }
+      } catch (eEdge) {}
+      /* 4.4 — on note où finit réellement la pièce (sur ses tracés de coupe) */
+      try {
+        var refs = (cuts && cuts.length) ? cuts : [item.typename === 'MXNSET' ? item.item : item];
+        for (var rB = 0; rB < refs.length; rB++) {
+          var gB = refs[rB].geometricBounds;
+          if (lowestB === null || gB[3] < lowestB) lowestB = gB[3];
+        }
+      } catch (eLow) {}
       };
       try { placeOne(false); done++; }
       catch (eMove) {
@@ -1048,10 +1108,16 @@ function _mxnsApply(payload, sheetWidth, lengthMm, fitArtboard, session) {
     }
 
     if (String(fitArtboard) === 'true' && parseFloat(lengthMm) > 0) {
+      /* 4.4 — le plan de travail descend au moins jusqu'au bas réel des pièces :
+         il était taillé sur la longueur annoncée par le calcul, parfois quelques
+         mm trop court, et les pièces du bas (puis les logos) en dépassaient. */
+      var bottom = originY - parseFloat(lengthMm) * MM;
+      if (lowestB !== null && lowestB < bottom) bottom = lowestB;
       ab.artboardRect = [originX, originY,
                          originX + parseFloat(sheetWidth) * MM,
-                         originY - parseFloat(lengthMm) * MM];
+                         bottom];
     }
+    try { $.global.MXNS_SHEET_ORIGIN = [originX, originY]; } catch (eO) {}
     app.redraw();
     return 'OK\t' + done + '\t' + miss;
   } catch (e) { return 'ERR\t' + e + ' (ligne ' + e.line + ')'; }
@@ -1335,7 +1401,7 @@ function mxnsBleed(payload, session) {
       if (clip && clip.typename === 'PathItem') {
         /* masque déjà là : on réécrit sa géométrie, sans en ajouter un second */
         try {
-          clip.setEntirePath(arr);
+          mxa_setPath(clip, arr);
           clip.closed = true;
           done++;
         } catch (eSet) { }
@@ -1351,7 +1417,7 @@ function mxnsBleed(payload, session) {
       if (!host) { noMask++; continue; }
       try {
         var nm = host.pathItems.add();
-        nm.setEntirePath(arr);
+        mxa_setPath(nm, arr);
         nm.closed = true;
         nm.filled = false;
         nm.stroked = false;
@@ -1515,7 +1581,7 @@ function mxnsCutOffset(payload, session, mode, cutNamesCsv) {
 
       if (replace && existing) {
         try {
-          existing.setEntirePath(arr);
+          mxa_setPath(existing, arr);
           existing.closed = true;
           redone++;
         } catch (eR) {}
@@ -1525,7 +1591,7 @@ function mxnsCutOffset(payload, session, mode, cutNamesCsv) {
       var host = (item.typename === 'GroupItem') ? item : item.parent;
       var path;
       try { path = host.pathItems.add(); } catch (eA) { continue; }
-      path.setEntirePath(arr);
+      mxa_setPath(path, arr);
       path.closed = true;
       path.filled = false;
       path.stroked = true;
@@ -1696,12 +1762,12 @@ function mxnsApplyOffset(payload, mode, cutNamesCsv) {
         if (asMask) {
           var clip = findClip(host, 0);
           if (clip && clip.typename === 'PathItem') {
-            clip.setEntirePath(arr);
+            mxa_setPath(clip, arr);
             clip.closed = true;
             replaced++;
           } else {
             var nm2 = host.pathItems.add();
-            nm2.setEntirePath(arr);
+            mxa_setPath(nm2, arr);
             nm2.closed = true;
             nm2.filled = false;
             nm2.stroked = false;
@@ -1714,7 +1780,7 @@ function mxnsApplyOffset(payload, mode, cutNamesCsv) {
         } else {
           var owner = (host.typename === 'GroupItem') ? host : host.parent;
           var np = owner.pathItems.add();
-          np.setEntirePath(arr);
+          mxa_setPath(np, arr);
           np.closed = true;
           np.filled = false;
           np.stroked = true;
@@ -1746,26 +1812,33 @@ function mxnsGetLogo(tol) {
     if (!app.documents.length) return 'ERR\tAucun document ouvert';
     var doc = app.activeDocument;
     if (!doc.selection || !doc.selection.length) return 'ERR\tSélectionne le logo à semer.';
-    if (doc.selection.length > 1) return 'ERR\tSélectionne un seul objet.';
+    if (doc.selection.length > 1) return 'ERR\tSélectionne un seul objet (groupe le logo si besoin).';
     var item = doc.selection[0];
     try { $.global.MXNS_LOGO = item; } catch (eSet) {}
     tol = parseFloat(tol) || 0.08;
 
-    var bag = collect(item, []), rings = [], i;
-    for (i = 0; i < bag.length; i++) {
-      try {
-        if (!bag[i].closed) continue;
-        if (boundsArea(bag[i]) < 1) continue;
-        var poly = decimate(flatten(bag[i], tol), 600);
-        if (poly.length > 2) rings.push(poly);
-      } catch (e) { }
+    /* 4.4 — même lecture que pour une pièce : le masque d'écrêtage ou le tracé
+       de coupe fait foi. Avant, on prenait TOUS les tracés fermés, y compris le
+       dessin caché sous le masque : une mini-plaque « pesait » bien plus que sa
+       taille réelle et les copies partaient de travers. */
+    var M = { mode: 'auto', names: [], key: '', tight: false, keepGroups: false };
+    var fp = footprint(item, M, tol), rings = [], i;
+    for (i = 0; i < fp.rings.length; i++) {
+      var poly = decimate(fp.rings[i], 600);
+      if (poly.length > 2) rings.push(poly);
     }
-    /* rien de vectoriel exploitable (image, texte) : on prend sa boîte */
     if (!rings.length) {
       var b = item.geometricBounds;
       rings.push([[b[0] / MM, -b[1] / MM], [b[2] / MM, -b[1] / MM],
                   [b[2] / MM, -b[3] / MM], [b[0] / MM, -b[3] / MM]]);
     }
+    /* les tracés de référence sont marqués : chaque copie les emporte, et on
+       recale la copie sur EUX après rotation (comme pour les pièces). */
+    var refs = [];
+    for (i = 0; i < fp.cuts.length; i++) {
+      try { refs.push({ it: fp.cuts[i], note: String(fp.cuts[i].note || '') }); fp.cuts[i].note = 'MXNLOGOREF'; } catch (eN) {}
+    }
+    $.global.MXNS_LOGO_REFS = refs;
     var out = ['OK', 'NAME\t' + String(item.name || item.typename)];
     for (var r = 0; r < rings.length; r++) {
       var buf = [];
@@ -1774,9 +1847,33 @@ function mxnsGetLogo(tol) {
       }
       out.push('R\t' + buf.join(' '));
     }
-    out.push('END\t' + rings.length);
+    out.push('END\t' + rings.length + '\t' + fp.src);
     return out.join('\n');
   } catch (e) { return 'ERR\t' + e + ' (ligne ' + e.line + ')'; }
+}
+
+function mxa_walkNotes(it, fn, d) {
+  var nt = ''; try { nt = String(it.note || ''); } catch (e) {}
+  fn(it, nt);
+  try {
+    if (it.typename === 'GroupItem' && (d || 0) < 20) for (var i = 0; i < it.pageItems.length; i++) mxa_walkNotes(it.pageItems[i], fn, (d || 0) + 1);
+  } catch (e2) {}
+}
+function mxa_refBounds(copy) {
+  var L = null, T = null;
+  mxa_walkNotes(copy, function (it, nt) {
+    if (nt !== 'MXNLOGOREF') return;
+    var gb = it.geometricBounds;
+    if (L === null || gb[0] < L) L = gb[0];
+    if (T === null || gb[1] > T) T = gb[1];
+  });
+  if (L === null) {
+    var vb = null;
+    try { vb = visibleBounds(copy, findClip(copy, 0)); } catch (e2) {}
+    if (!vb) vb = copy.geometricBounds;
+    L = vb[0]; T = vb[1];
+  }
+  return [L, T];
 }
 
 /* payload : "angle,x,y;angle,x,y;..."  x,y = coin haut-gauche visé, en mm */
@@ -1784,9 +1881,6 @@ function mxnsPlaceLogos(payload, layerName) {
   try {
     if (!app.documents.length) return 'ERR\tAucun document ouvert';
     var doc = app.activeDocument;
-    /* La sélection peut avoir été perdue entre la lecture du logo et la pose —
-       un clic dans le document, un panneau qui prend le focus. On garde donc
-       une référence dès la lecture, et on la réutilise ici. */
     var src = null;
     try { if ($.global.MXNS_LOGO) src = $.global.MXNS_LOGO; } catch (eG) {}
     try { if (src) { var probe = src.typename; } } catch (eDead) { src = null; }
@@ -1801,6 +1895,8 @@ function mxnsPlaceLogos(payload, layerName) {
 
     var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()].artboardRect;
     var originX = ab[0], originY = ab[1];
+    /* même origine que la pose du plan, même si le plan de travail a été agrandi */
+    try { if ($.global.MXNS_SHEET_ORIGIN) { originX = $.global.MXNS_SHEET_ORIGIN[0]; originY = $.global.MXNS_SHEET_ORIGIN[1]; } } catch (eSO) {}
 
     var rows = String(payload).split(';'), done = 0, firstError = '';
     for (var r = 0; r < rows.length; r++) {
@@ -1811,16 +1907,25 @@ function mxnsPlaceLogos(payload, layerName) {
       try { copy = src.duplicate(layer, ElementPlacement.PLACEATEND); }
       catch (eD) { why = String(eD); }
       if (!copy) { if (!firstError) firstError = 'duplicate: ' + why; continue; }
+      try { copy.hidden = false; } catch (eH) {}
       if (ang) {
         try { copy.rotate(-ang, true, true, true, true, Transformation.CENTER); } catch (eR) {}
       }
-      var gb = copy.geometricBounds;
       try {
-        copy.translate(originX + tx * MM - gb[0], originY - ty * MM - gb[1], true, true, true, true);
+        var lt = mxa_refBounds(copy);
+        copy.translate(originX + tx * MM - lt[0], originY - ty * MM - lt[1], true, true, true, true);
         copy.name = 'MXN_FILL';
         done++;
       } catch (eT) { if (!firstError) firstError = 'translate: ' + String(eT); }
     }
+    /* on rend leurs notes d'origine aux tracés du logo source et on nettoie les copies */
+    try {
+      var refs = $.global.MXNS_LOGO_REFS || [];
+      for (var q = 0; q < refs.length; q++) { try { refs[q].it.note = refs[q].note; } catch (eQ) {} }
+      for (var a2 = 0; a2 < layer.pageItems.length; a2++) {
+        mxa_walkNotes(layer.pageItems[a2], function (it, nt) { if (nt === 'MXNLOGOREF') { try { it.note = ''; } catch (eA) {} } });
+      }
+    } catch (eClean) {}
     app.redraw();
     return 'OK\t' + done + '\t' + name + '\t' + firstError;
   } catch (e) { return 'ERR\t' + e + ' (ligne ' + e.line + ')'; }
@@ -2085,5 +2190,438 @@ function mxnsInkRename(name, newName) {
     sp.name = newName;
     app.redraw();
     return 'OK\t' + newName;
+  } catch (e) { return 'ERR\t' + e + ' (ligne ' + e.line + ')'; }
+}
+
+
+/* ======================================================================
+ * 4.4 — ATELIER : events réservoir, fond perdu + coupes en un clic
+ *       (avec 2e passe pleine chair), recoloration du kit.
+ * ====================================================================== */
+
+function mxa_spot(doc, name, c, m, y, k) {
+  var sp = null, i;
+  for (i = 0; i < doc.spots.length; i++) {
+    if (String(doc.spots[i].name).toLowerCase() === String(name).toLowerCase()) { sp = doc.spots[i]; break; }
+  }
+  if (!sp) {
+    sp = doc.spots.add(); sp.name = name;
+    var col = new CMYKColor(); col.cyan = c; col.magenta = m; col.yellow = y; col.black = k;
+    sp.color = col; sp.colorType = ColorModel.SPOT;
+  }
+  var sc = new SpotColor(); sc.spot = sp; sc.tint = 100; return sc;
+}
+function mxa_layer(doc, name) {
+  for (var i = 0; i < doc.layers.length; i++) if (doc.layers[i].name === name) {
+    try { doc.layers[i].locked = false; doc.layers[i].visible = true; } catch (e) {}
+    return doc.layers[i];
+  }
+  var L = doc.layers.add(); L.name = name; return L;
+}
+function mxa_isCutSpotName(n) { return /cut|contour|pleine|thru|perf|kiss|decoupe|découpe/i.test(String(n)); }
+
+/* ---------- events réservoir (repris de MX_Events_Reservoir.jsx, testé YZ 2022) ---------- */
+function mxa_flatPath(item, rings) {
+  if (item.typename === 'PathItem') {
+    var P = item.pathPoints, pts = [], n = P.length, i, k;
+    if (n < 3) return;
+    for (i = 0; i < n; i++) {
+      var p0 = P[i], p1 = P[(i + 1) % n];
+      var x0 = p0.anchor[0], y0 = p0.anchor[1], x1 = p0.rightDirection[0], y1 = p0.rightDirection[1];
+      var x2 = p1.leftDirection[0], y2 = p1.leftDirection[1], x3 = p1.anchor[0], y3 = p1.anchor[1];
+      var st = (x0 == x1 && y0 == y1 && x2 == x3 && y2 == y3) ? 1 : 24;
+      for (k = 0; k < st; k++) {
+        var t = k / st, u = 1 - t;
+        pts.push([u*u*u*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t*t*t*x3, u*u*u*y0 + 3*u*u*t*y1 + 3*u*t*t*y2 + t*t*t*y3]);
+      }
+    }
+    rings.push(pts);
+  } else if (item.typename === 'CompoundPathItem') {
+    for (var c = 0; c < item.pathItems.length; c++) mxa_flatPath(item.pathItems[c], rings);
+  }
+}
+function mxa_edges(rings) {
+  var E = [], r, i;
+  for (r = 0; r < rings.length; r++) for (i = 0; i < rings[r].length; i++) {
+    var a = rings[r][i], b = rings[r][(i + 1) % rings[r].length]; E.push([a[0], a[1], b[0], b[1]]);
+  }
+  return E;
+}
+function mxa_inside(E, x, y) {
+  var c = false;
+  for (var i = 0; i < E.length; i++) {
+    var e = E[i];
+    if ((e[1] > y) != (e[3] > y)) { if (x < e[0] + (y - e[1]) * (e[2] - e[0]) / (e[3] - e[1])) c = !c; }
+  }
+  return c;
+}
+function mxa_grid(E, cell) {
+  var map = {}, i;
+  for (i = 0; i < E.length; i++) {
+    var e = E[i];
+    for (var cx = Math.floor(Math.min(e[0], e[2]) / cell); cx <= Math.floor(Math.max(e[0], e[2]) / cell); cx++)
+      for (var cy = Math.floor(Math.min(e[1], e[3]) / cell); cy <= Math.floor(Math.max(e[1], e[3]) / cell); cy++) {
+        var key = cx + '_' + cy; if (!map[key]) map[key] = []; map[key].push(i);
+      }
+  }
+  return { near: function (x, y, d) {
+    var d2 = d * d;
+    for (var cx = Math.floor((x - d) / cell); cx <= Math.floor((x + d) / cell); cx++)
+      for (var cy = Math.floor((y - d) / cell); cy <= Math.floor((y + d) / cell); cy++) {
+        var L = map[cx + '_' + cy]; if (!L) continue;
+        for (var k = 0; k < L.length; k++) {
+          var e = E[L[k]], vx = e[2] - e[0], vy = e[3] - e[1], wx = x - e[0], wy = y - e[1];
+          var ll = vx * vx + vy * vy, t = ll > 0 ? (wx * vx + wy * vy) / ll : 0;
+          if (t < 0) t = 0; else if (t > 1) t = 1;
+          var dx = wx - t * vx, dy = wy - t * vy;
+          if (dx * dx + dy * dy < d2) return true;
+        }
+      }
+    return false;
+  } };
+}
+function mxa_slits(rings, P, zoneRings) {
+  var EZ = zoneRings && zoneRings.length ? mxa_edges(zoneRings) : null;
+  var E = mxa_edges(rings), G = mxa_grid(E, 5 * MM), r, i, j;
+  var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+  for (r = 0; r < rings.length; r++) for (i = 0; i < rings[r].length; i++) {
+    var p = rings[r][i];
+    if (p[0] < minx) minx = p[0]; if (p[0] > maxx) maxx = p[0];
+    if (p[1] < miny) miny = p[1]; if (p[1] > maxy) maxy = p[1];
+  }
+  if (EZ) {
+    var zx0 = 1e9, zy0 = 1e9, zx1 = -1e9, zy1 = -1e9;
+    for (i = 0; i < EZ.length; i++) { zx0 = Math.min(zx0, EZ[i][0]); zx1 = Math.max(zx1, EZ[i][0]); zy0 = Math.min(zy0, EZ[i][1]); zy1 = Math.max(zy1, EZ[i][1]); }
+    minx = Math.max(minx, zx0); maxx = Math.min(maxx, zx1); miny = Math.max(miny, zy0); maxy = Math.min(maxy, zy1);
+    if (minx >= maxx || miny >= maxy) return [];
+  }
+  var th = P.angle * Math.PI / 180, U = [Math.cos(th), Math.sin(th)], V = [-Math.sin(th), Math.cos(th)];
+  var a = [P.a[0] * MM, P.a[1] * MM], b = [P.b[0] * MM, P.b[1] * MM], off = [P.off[0] * MM, P.off[1] * MM];
+  var half = P.len * MM / 2, marge = P.marge * MM, fmin = P.fragMin * MM, pas = 0.1 * MM;
+  var ox = (minx + maxx) / 2, oy = (miny + maxy) / 2, det = a[0] * b[1] - a[1] * b[0];
+  var corners = [[minx, miny], [minx, maxy], [maxx, miny], [maxx, maxy]], imin = 1e9, imax = -1e9, jmin = 1e9, jmax = -1e9;
+  for (i = 0; i < 4; i++) {
+    var dx = corners[i][0] - ox, dy = corners[i][1] - oy, su = dx * U[0] + dy * U[1], sv = dx * V[0] + dy * V[1];
+    var ii = (su * b[1] - sv * b[0]) / det, jj = (a[0] * sv - a[1] * su) / det;
+    imin = Math.min(imin, ii); imax = Math.max(imax, ii); jmin = Math.min(jmin, jj); jmax = Math.max(jmax, jj);
+  }
+  imin = Math.floor(imin) - 3; imax = Math.ceil(imax) + 3; jmin = Math.floor(jmin) - 3; jmax = Math.ceil(jmax) + 3;
+  var out = [];
+  function keep(x, y) { return mxa_inside(E, x, y) && !G.near(x, y, marge); }
+  function slit(cu, cv, dir) {
+    var cx = ox + cu * U[0] + cv * V[0], cy = oy + cu * U[1] + cv * V[1];
+    if (cx < minx - half || cx > maxx + half || cy < miny - half || cy > maxy + half) return;
+    var D = dir === 0 ? U : V;
+    if (EZ && !mxa_inside(EZ, cx, cy)) return;
+    if (mxa_inside(E, cx, cy) && !G.near(cx, cy, marge + half)) {
+      out.push([cx - D[0] * half, cy - D[1] * half, cx + D[0] * half, cy + D[1] * half]); return;
+    }
+    var n = Math.ceil(2 * half / pas), s0 = null, k;
+    for (k = 0; k <= n + 1; k++) {
+      var ok = false, s = -half + 2 * half * k / n;
+      if (k <= n) ok = keep(cx + D[0] * s, cy + D[1] * s);
+      if (ok && s0 === null) s0 = s;
+      if (!ok && s0 !== null) {
+        var s1 = -half + 2 * half * (k - 1) / n;
+        if (s1 - s0 >= fmin) out.push([cx + D[0] * s0, cy + D[1] * s0, cx + D[0] * s1, cy + D[1] * s1]);
+        s0 = null;
+      }
+    }
+  }
+  for (i = imin; i <= imax; i++) for (j = jmin; j <= jmax; j++) {
+    var cu = i * a[0] + j * b[0], cv = i * a[1] + j * b[1];
+    slit(cu, cv, 0); slit(cu + off[0], cv + off[1], 1);
+  }
+  return out;
+}
+
+/* Sélection : la pièce (groupe ou tracé de coupe) [+ un tracé grossier qui entoure la zone].
+   Les coupes vont DANS le groupe de la pièce : elles suivent la pièce au nesting. */
+function mxnsEvents(len, angle, marge, ech, cutNamesCsv, delZone) {
+  try {
+    if (!app.documents.length) return 'ERR\tAucun document ouvert';
+    var doc = app.activeDocument, sel = doc.selection;
+    if (!sel || !sel.length || sel.length > 2) return 'ERR\tSélectionne la pièce (et si tu veux un tracé grossier autour de la zone réservoir).';
+    var names = String(cutNamesCsv || 'cutcontour').toLowerCase().split(',');
+    for (var n = 0; n < names.length; n++) names[n] = names[n].replace(/^\s+|\s+$/g, '');
+    var piece = sel[0], zone = null;
+    if (sel.length === 2) {
+      var A = boundsArea(sel[0]), B = boundsArea(sel[1]);
+      var r0 = mxn_refPath(sel[0], names), r1 = mxn_refPath(sel[1], names);
+      var c0 = r0 && isCut(r0, { mode: 'spot', names: names, key: '' }), c1 = r1 && isCut(r1, { mode: 'spot', names: names, key: '' });
+      if (c0 && !c1) { piece = sel[0]; zone = sel[1]; }
+      else if (c1 && !c0) { piece = sel[1]; zone = sel[0]; }
+      else if (sel[0].typename === 'GroupItem' && sel[1].typename !== 'GroupItem') { piece = sel[0]; zone = sel[1]; }
+      else if (sel[1].typename === 'GroupItem' && sel[0].typename !== 'GroupItem') { piece = sel[1]; zone = sel[0]; }
+      else if (A >= B) { piece = sel[0]; zone = sel[1]; } else { piece = sel[1]; zone = sel[0]; }
+    }
+    var ref = mxn_refPath(piece, names);
+    if (!ref) return 'ERR\tPas de contour fermé dans la pièce sélectionnée.';
+    var rings = [], zr = [];
+    mxa_flatPath(ref, rings);
+    if (zone) {
+      var zp = zone.typename === 'GroupItem' ? mxn_refPath(zone, []) : zone;
+      if (zp) mxa_flatPath(zp, zr);
+    }
+    if (!rings.length) return 'ERR\tContour illisible.';
+    var k = (parseFloat(ech) || 100) / 100;
+    var P = { len: parseFloat(len) || 10, angle: isNaN(parseFloat(angle)) ? 135 : parseFloat(angle),
+              marge: isNaN(parseFloat(marge)) ? 1.5 : parseFloat(marge), fragMin: 1,
+              a: [5.75 * k, -5.75 * k], b: [10.1 * k, 10.0 * k], off: [7.5 * k, 2.5 * k] };
+    var segs = mxa_slits(rings, P, zr);
+    if (!segs.length) return 'ERR\tAucune coupe : la zone ne recouvre pas la pièce.';
+    var cut = mxa_spot(doc, 'CutContour', 0, 100, 0, 0);
+    var owner = (piece.typename === 'GroupItem') ? piece : piece.layer;
+    var grp = owner.groupItems.add(); grp.name = 'Events reservoir';
+    for (var s = 0; s < segs.length; s++) {
+      var pi = grp.pathItems.add();
+      pi.setEntirePath([[segs[s][0], segs[s][1]], [segs[s][2], segs[s][3]]]);
+      pi.filled = false; pi.stroked = true; pi.strokeColor = cut; pi.strokeWidth = 0.25;
+    }
+    if (zone && String(delZone) === 'true') { try { zone.remove(); } catch (eZ) {} }
+    try { doc.selection = null; grp.selected = true; } catch (eS) {}
+    app.redraw();
+    return 'OK\t' + segs.length + '\t' + (zone ? 1 : 0);
+  } catch (e) { return 'ERR\t' + e + ' (ligne ' + e.line + ')'; }
+}
+
+/* ---------- fond perdu + coupes en un clic ----------
+   payload : "idx|bleed ring|cut ring|pc ring;..." (mm, y vers le bas ; anneaux vides permis)
+   - le masque de la pièce passe à +bleed (créé s'il n'existe pas) ;
+   - un aplat de sécurité (couleur de fond de la pièce) est posé tout au fond,
+     à +bleed : plus jamais de liseré blanc, même si le dessin s'arrête à la coupe ;
+   - la coupe CutContour (si la pièce n'en a pas) et la 2e passe PleineChair
+     (+x mm, coupe traversante) vont chacune sur leur propre calque. */
+function mxa_setPath(path, arr) {
+  /* Deux limites d'Illustrator : setEntirePath refuse au-delà d'environ 1000
+     points (« Illegal Argument »), et depuis le panneau (moteur ExtendScript
+     du panneau, pile plus courte) un gros tableau fait « Dépassement de la
+     pile ». On pose donc les 100 premiers points d'un coup, puis le reste un
+     par un. */
+  var head = arr.length <= 100 ? arr : arr.slice(0, 100);
+  path.setEntirePath(head);
+  for (var i = head.length; i < arr.length; i++) {
+    var pp = path.pathPoints.add();
+    pp.anchor = arr[i]; pp.leftDirection = arr[i]; pp.rightDirection = arr[i];
+    pp.pointType = PointType.CORNER;
+  }
+}
+function mxa_ringArr(s) {
+  var arr = [], pts = String(s || '').split(' ');
+  for (var i = 0; i < pts.length; i++) {
+    var xy = pts[i].split(',');
+    if (xy.length === 2) arr.push([parseFloat(xy[0]) * MM, -parseFloat(xy[1]) * MM]);
+  }
+  return arr;
+}
+function mxa_bgColor(item, clip) {
+  var bag = collect(item, []), best = null, bestA = -1;
+  for (var i = 0; i < bag.length; i++) {
+    var p = bag[i];
+    try {
+      if (p === clip || p.clipping || !p.filled || p.hidden) continue;
+      var fc = p.fillColor;
+      if (!fc || fc.typename === 'NoColor' || fc.typename === 'PatternColor') continue;
+      if (fc.typename === 'SpotColor' && mxa_isCutSpotName(fc.spot.name)) continue;
+      var a = boundsArea(p);
+      if (a > bestA) { bestA = a; best = fc; }
+    } catch (e) {}
+  }
+  return best;
+}
+function mxnsAutoBleed(payload, cutNamesCsv, pcName) {
+  try {
+    if (!app.documents.length) return 'ERR\tAucun document ouvert';
+    var doc = app.activeDocument;
+    var names = String(cutNamesCsv || 'cutcontour').toLowerCase().split(',');
+    for (var n0 = 0; n0 < names.length; n0++) names[n0] = names[n0].replace(/^\s+|\s+$/g, '');
+    var targets = mxn_targets(doc), wasSel = (doc.selection && doc.selection.length) ? 1 : 0;
+    var cutCol = null, pcCol = null, cutLayer = null, pcLayer = null;
+    var rows = String(payload).split(';'), masks = 0, fills = 0, cuts = 0, pcs = 0, failed = 0, why = '';
+    for (var r = 0; r < rows.length; r++) {
+      if (!rows[r]) continue;
+      var f = rows[r].split('|');
+      var idx = parseInt(f[0], 10);
+      if (isNaN(idx) || idx < 0 || idx >= targets.length) { failed++; continue; }
+      var host = targets[idx];
+      var bleed = mxa_ringArr(f[1]), cutR = mxa_ringArr(f[2]), pcR = mxa_ringArr(f[3]);
+      try {
+        var hadCut = false, bag = collect(host, []);
+        for (var b = 0; b < bag.length; b++) if (isCut(bag[b], { mode: 'spot', names: names, key: '' })) { hadCut = true; break; }
+
+        if (bleed.length > 2) {
+          if (host.typename !== 'GroupItem') {
+            var g = host.parent.groupItems.add();
+            g.move(host, ElementPlacement.PLACEBEFORE);
+            host.move(g, ElementPlacement.PLACEATEND);
+            host = g;
+          }
+          var clip = findClip(host, 0);
+          var bg = mxa_bgColor(host, clip);
+          if (clip && clip.typename === 'PathItem') { mxa_setPath(clip, bleed); clip.closed = true; }
+          else if (clip && clip.typename === 'CompoundPathItem') {
+            /* masque composé : on le remplace, à la même place, par un tracé simple
+               élargi (le fond perdu n'a pas de trou) */
+            var cg = clip.parent;
+            var nc = cg.pathItems.add();
+            mxa_setPath(nc, bleed); nc.closed = true; nc.filled = false; nc.stroked = false;
+            nc.name = 'MXN_BLEED_MASK';
+            nc.move(clip, ElementPlacement.PLACEBEFORE);
+            clip.remove();
+            nc.clipping = true;
+            try { cg.clipped = true; } catch (eCg) {}
+            clip = nc;
+          }
+          else if (host.clipped) { throw new Error('masque non modifiable (' + (clip ? clip.typename : 'introuvable') + ')'); }
+          else {
+            var nm = host.pathItems.add();
+            mxa_setPath(nm, bleed); nm.closed = true; nm.filled = false; nm.stroked = false;
+            nm.name = 'MXN_BLEED_MASK';
+            nm.move(host, ElementPlacement.PLACEATBEGINNING);
+            nm.clipping = true; host.clipped = true;
+            clip = nm;
+          }
+          masks++;
+          if (bg) {
+            var old = null;
+            for (var q = 0; q < host.pageItems.length; q++) if (host.pageItems[q].name === 'MXN_BLEED_FILL') { old = host.pageItems[q]; break; }
+            if (old) old.remove();
+            var bf = host.pathItems.add();
+            mxa_setPath(bf, bleed); bf.closed = true; bf.stroked = false; bf.filled = true; bf.fillColor = bg;
+            bf.name = 'MXN_BLEED_FILL';
+            bf.move(host, ElementPlacement.PLACEATEND);
+            fills++;
+          }
+        }
+        if (cutR.length > 2 && !hadCut) {
+          if (!cutCol) { cutCol = mxa_spot(doc, 'CutContour', 0, 100, 0, 0); cutLayer = mxa_layer(doc, 'CutContour'); }
+          var cp = cutLayer.pathItems.add();
+          mxa_setPath(cp, cutR); cp.closed = true; cp.filled = false; cp.stroked = true;
+          cp.strokeWidth = 0.25; cp.strokeColor = cutCol; cp.name = 'CutContour';
+          cuts++;
+        }
+        if (pcR.length > 2) {
+          var nmPC = String(pcName || 'PleineChair');
+          if (!pcCol) { pcCol = mxa_spot(doc, nmPC, 100, 0, 0, 0); pcLayer = mxa_layer(doc, nmPC); }
+          var pp = pcLayer.pathItems.add();
+          mxa_setPath(pp, pcR); pp.closed = true; pp.filled = false; pp.stroked = true;
+          pp.strokeWidth = 0.25; pp.strokeColor = pcCol; pp.name = nmPC;
+          pcs++;
+        }
+      } catch (eApply) { failed++; if (!why) why = String(eApply) + ' (ligne ' + eApply.line + ')'; }
+    }
+    app.redraw();
+    return 'OK\t' + masks + '\t' + fills + '\t' + cuts + '\t' + pcs + '\t' + failed + '\t' + wasSel + '\t' + why;
+  } catch (e) { return 'ERR\t' + e + ' (ligne ' + e.line + ')'; }
+}
+
+/* ---------- recoloration du kit ----------
+   On liste chaque couleur réellement utilisée (fonds, contours, arrêts de
+   dégradés, texte), les teintes quasi identiques fusionnées ; puis on remplace
+   chacune partout, sans toucher à un seul point. Les couleurs de coupe sont
+   ignorées : on ne recolore jamais un CutContour. */
+function mxa_key(c) {
+  if (!c) return '';
+  try {
+    var t = c.typename;
+    if (t === 'CMYKColor') return 'K:' + Math.round(c.cyan) + '/' + Math.round(c.magenta) + '/' + Math.round(c.yellow) + '/' + Math.round(c.black);
+    if (t === 'RGBColor') return 'R:' + Math.round(c.red) + '/' + Math.round(c.green) + '/' + Math.round(c.blue);
+    if (t === 'GrayColor') return 'G:' + Math.round(c.gray);
+    if (t === 'SpotColor') { if (mxa_isCutSpotName(c.spot.name)) return ''; return 'S:' + String(c.spot.name) + '@' + Math.round(c.tint); }
+  } catch (e) {}
+  return '';
+}
+function mxa_rgbOf(c) {      // aperçu écran seulement
+  try {
+    var t = c.typename;
+    if (t === 'RGBColor') return [c.red, c.green, c.blue];
+    if (t === 'GrayColor') { var v = 255 * (1 - c.gray / 100); return [v, v, v]; }
+    if (t === 'SpotColor') {
+      var b = mxa_rgbOf(c.spot.color), k = c.tint / 100;
+      return [255 - (255 - b[0]) * k, 255 - (255 - b[1]) * k, 255 - (255 - b[2]) * k];
+    }
+    if (t === 'CMYKColor') {
+      var K = c.black / 100;
+      return [255 * (1 - c.cyan / 100) * (1 - K), 255 * (1 - c.magenta / 100) * (1 - K), 255 * (1 - c.yellow / 100) * (1 - K)];
+    }
+  } catch (e) {}
+  return [128, 128, 128];
+}
+function mxa_vec(c) {          // pour fusionner les teintes quasi identiques
+  try {
+    if (c.typename === 'CMYKColor') return ['K', c.cyan, c.magenta, c.yellow, c.black];
+    if (c.typename === 'RGBColor') return ['R', c.red / 2.55, c.green / 2.55, c.blue / 2.55, 0];
+    if (c.typename === 'GrayColor') return ['K', 0, 0, 0, c.gray];
+  } catch (e) {}
+  return null;
+}
+function mxnsColorList(tolerance) {
+  try {
+    if (!app.documents.length) return 'ERR\tAucun document ouvert';
+    var doc = app.activeDocument, S = mxn_inkScope(doc), tol = parseFloat(tolerance); if (isNaN(tol)) tol = 2;
+    var groups = [], byKey = {}, i, k;
+    for (i = 0; i < S.items.length; i++) {
+      var slots = mxn_slots(S.items[i]);
+      for (k = 0; k < slots.length; k++) {
+        var c = null; try { c = slots[k].get(); } catch (eG) { continue; }
+        var key = mxa_key(c); if (!key) continue;
+        var g = byKey[key];
+        if (!g) {
+          var v = mxa_vec(c);
+          if (v) for (var j = 0; j < groups.length; j++) {
+            var w = groups[j].vec; if (!w || w[0] !== v[0]) continue;
+            if (Math.abs(w[1] - v[1]) <= tol && Math.abs(w[2] - v[2]) <= tol && Math.abs(w[3] - v[3]) <= tol && Math.abs(w[4] - v[4]) <= tol) { g = groups[j]; break; }
+          }
+          if (!g) { g = { id: groups.length, key: key, vec: v, rgb: mxa_rgbOf(c), n: 0, keys: [] }; groups.push(g); }
+          byKey[key] = g; g.keys.push(key);
+        }
+        g.n++;
+      }
+    }
+    groups.sort(function (a, b) { return b.n - a.n; });
+    $.global.MXA_COLORS = groups;
+    var space = 'CMYK';
+    try { if (doc.documentColorSpace === DocumentColorSpace.RGB) space = 'RGB'; } catch (eSp) {}
+    var out = ['OK', 'SEL\t' + (S.sel ? 1 : 0), 'SPACE\t' + space];
+    for (i = 0; i < groups.length; i++) {
+      var G = groups[i], hx = '';
+      for (k = 0; k < 3; k++) { var h = Math.max(0, Math.min(255, Math.round(G.rgb[k]))).toString(16); hx += (h.length < 2 ? '0' : '') + h; }
+      out.push('C\t' + i + '\t' + G.key + '\t#' + hx + '\t' + G.n + '\t' + G.keys.length);
+    }
+    return out.join('\n');
+  } catch (e) { return 'ERR\t' + e + ' (ligne ' + e.line + ')'; }
+}
+/* mapping : "i=K:c/m/y/k;i=R:r/g/b;i=S:NomTon" (i = rang dans la dernière liste) */
+function mxnsColorApply(mapping) {
+  try {
+    if (!app.documents.length) return 'ERR\tAucun document ouvert';
+    var doc = app.activeDocument, groups = $.global.MXA_COLORS;
+    if (!groups || !groups.length) return 'ERR\tCharge d\'abord les couleurs.';
+    var target = {}, pairs = String(mapping).split(';'), i;
+    function make(spec) {
+      var t = spec.charAt(0), v = spec.substring(2);
+      if (t === 'K') { var a = v.split('/'), c = new CMYKColor(); c.cyan = +a[0]; c.magenta = +a[1]; c.yellow = +a[2]; c.black = +a[3]; return c; }
+      if (t === 'R') { var b = v.split('/'), r = new RGBColor(); r.red = +b[0]; r.green = +b[1]; r.blue = +b[2]; return r; }
+      if (t === 'S') { for (var s = 0; s < doc.spots.length; s++) if (String(doc.spots[s].name) === v) { var sc = new SpotColor(); sc.spot = doc.spots[s]; sc.tint = 100; return sc; } }
+      return null;
+    }
+    for (i = 0; i < pairs.length; i++) {
+      var eq = pairs[i].indexOf('='); if (eq < 0) continue;
+      var gi = parseInt(pairs[i].substring(0, eq), 10), col = make(pairs[i].substring(eq + 1));
+      if (isNaN(gi) || !groups[gi] || !col) continue;
+      for (var k = 0; k < groups[gi].keys.length; k++) target[groups[gi].keys[k]] = col;
+    }
+    var S = mxn_inkScope(doc), total = 0;
+    for (i = 0; i < S.items.length; i++) {
+      var slots = mxn_slots(S.items[i]);
+      for (var q = 0; q < slots.length; q++) {
+        var cur = null; try { cur = slots[q].get(); } catch (eG) { continue; }
+        var nv = target[mxa_key(cur)];
+        if (!nv) continue;
+        try { slots[q].set(nv); total++; } catch (eS) {}
+      }
+    }
+    app.redraw();
+    return 'OK\t' + total + '\t' + (S.sel ? 1 : 0);
   } catch (e) { return 'ERR\t' + e + ' (ligne ' + e.line + ')'; }
 }
