@@ -3,8 +3,7 @@
 **Logiciel de nesting gratuit pour Adobe Illustrator** — imbrication true-shape
 (forme réelle) pour les **kits déco motocross**, stickers, lettrage, vinyle,
 covering, print & cut, DTF, découpe laser et plotter de découpe (CutContour).
-Gratuit, open source, sans abonnement : une **alternative gratuite à eCut,
-TrueNest et aux logiciels de nesting payants**.
+Gratuit, open source, sans abonnement.
 Fait dans un atelier qui produit des kits déco moto depuis 2009.
 
 👉 **[Télécharger la dernière version](https://github.com/MXSPIRIT/mxnestspirit/releases/latest)** ·
@@ -171,8 +170,7 @@ autre document — c'était la cause des « pièces oubliées ».
 
 ## Nouveau en 1.1 — le moteur Sparrow
 
-La version 1.0 avait un seul moteur, le mien. Il tenait la comparaison avec
-eCut sur un kit réel : 0,826 m contre 0,829 m.
+La version 1.0 avait un seul moteur, le mien.
 
 La 1.1 ajoute un second moteur, **Sparrow**, issu de la recherche universitaire
 (KU Leuven), état de l'art pour l'imbrication de formes irrégulières, sous

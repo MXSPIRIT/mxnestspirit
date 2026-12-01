@@ -3,8 +3,7 @@
 **Free nesting software for Adobe Illustrator** — true-shape nesting for
 **motocross graphics kits**, decals, stickers, vinyl lettering, wraps,
 print & cut, DTF, laser cutting and cutting plotters (CutContour).
-Free, open source, no subscription: a **free alternative to eCut, TrueNest and
-paid nesting plugins**.
+Free, open source, no subscription.
 Written in a workshop that has been producing MX graphics kits since 2009.
 
 👉 **[Download the latest version](https://github.com/MXSPIRIT/mxnestspirit/releases/latest)** ·
@@ -157,8 +156,7 @@ was the cause of the "missing parts" reports.
 
 ## What's new in 1.1 — the Sparrow engine
 
-Version 1.0 shipped with one engine of my own: a raster true-shape nester. It
-matched eCut on a real kit — 0.826 m against 0.829 m.
+Version 1.0 shipped with one engine of my own: a raster true-shape nester.
 
 Version 1.1 adds a second engine, **Sparrow**, an academic solver from KU Leuven,
 state of the art for 2D irregular strip packing, MIT licensed. Both now run on
