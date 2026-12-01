@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="5.0" ExtensionBundleId="fr.mxspirit.mxnestspirit"
-                   ExtensionBundleVersion="4.3.1"
+                   ExtensionBundleVersion="4.4.1"
                    ExtensionBundleName="MXNestSpirit"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="fr.mxspirit.mxnestspirit.panel" Version="4.3.1"/>
+    <Extension Id="fr.mxspirit.mxnestspirit.panel" Version="4.4.1"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList><Host Name="ILST" Version="[17.0,99.9]"/></HostList>
@@ -27,8 +27,8 @@
           <Type>Panel</Type>
           <Menu>MXNestSpirit</Menu>
           <Geometry>
-            <Size><Height>820</Height><Width>420</Width></Size>
-            <MinSize><Height>420</Height><Width>330</Width></MinSize>
+            <Size><Height>620</Height><Width>440</Width></Size>
+            <MinSize><Height>380</Height><Width>320</Width></MinSize>
             <MaxSize><Height>2400</Height><Width>1200</Width></MaxSize>
           </Geometry>
         </UI>
