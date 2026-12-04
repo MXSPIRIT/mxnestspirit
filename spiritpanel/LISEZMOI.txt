@@ -1,29 +1,30 @@
-MXNestSpirit — panneau d'imbrication pour Illustrator
+MXNestSpirit — panneau de nesting pour Illustrator
 MX Spirit, Montpellier
 
 INSTALLATION
   Windows : double-clic sur install-windows.bat
   Mac     : double-clic sur install-mac.command (si refus : clic droit > Ouvrir)
-  Puis relance Illustrator : Fenetre > Extensions > MXNestSpirit
+  Puis relance Illustrator : Fenêtre > Extensions > MXNestSpirit
 
-Le panneau reste installe. Plus besoin de passer par Fichier > Scripts.
+Le panneau reste installé : plus besoin de passer par Fichier > Scripts.
 
-POURQUOI C'EST PLUS RAPIDE QUE LE SCRIPT
+POURQUOI C'EST PLUS RAPIDE QU'UN SCRIPT
   Le calcul tourne dans le moteur JavaScript de Chrome, pas dans celui
-  d'Illustrator. Meme code, 30 a 50 fois plus vite. Illustrator ne fait
-  plus que lire les pieces et les reposer.
+  d'Illustrator. Même code, 30 à 50 fois plus rapide. Illustrator ne fait
+  que lire les pièces et les reposer.
 
 ORDRE D'UTILISATION
   1. Analyser
-  2. Imbriquer (l'apercu se met a jour a chaque amelioration trouvee)
-  3. Appliquer   -> Ctrl+Z annule tout d'un coup
+  2. Nesting complet (Sparrow + V10 en secours), ou Nesting V10 seul pour un
+     aperçu rapide. L'aperçu se met à jour à chaque amélioration trouvée.
+  3. Appliquer -> Ctrl+Z annule tout d'un coup
+  4. Onglet Finitions : poser les repères, fond perdu, logos dans la chute
 
-SI RIEN N'EST TROUVE
-  Clique sur "Que contient le fichier ?" : il liste les tons directs et les
-  couleurs presentes. Choisis ensuite "Meme couleur que le trace selectionne"
-  apres avoir clique sur un contour de coupe.
+SI AUCUNE PIÈCE N'EST TROUVÉE
+  Clique sur « Que contient le fichier ? » : le panneau liste les tons directs
+  et les couleurs présentes. Sélectionne ensuite un contour de coupe, choisis
+  « Même couleur que le tracé sélectionné » et relance Analyser.
 
-HYBRID V0.2
-Le bouton « V10 + Sparrow » lance le moteur V10 puis Sparrow sur la même géométrie et
-reprend le meilleur plan avec l'affinage V10. Si Sparrow est indisponible, le V10 reste
-utilisable normalement.
+SPARROW
+  Sparrow ne fonctionne que sous Windows. S'il est indisponible, le moteur V10
+  prend le relais et tout reste utilisable.
