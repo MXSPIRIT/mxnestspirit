@@ -2,7 +2,7 @@
 
 ## 1. Mettre le dépôt à jour
 
-Pousser le commit « 4.4.1 », ou sur github.com/MXSPIRIT/mxnestspirit :
+Pousser le commit « 4.4.1 », ou, sur github.com/MXSPIRIT/mxnestspirit :
 "Add file" > "Upload files", glisser README.md, README-fr.md, PUBLIER.md et le
 dossier spiritpanel en entier, puis "Commit changes".
 
@@ -21,13 +21,13 @@ Texte de la release :
     NOUVEAU
     - Panneau à onglets (Nesting, Finitions, Atelier, Encres), compact, pour
       portable comme pour tour. Habillage sobre gris / bleu pétrole.
-    - Atelier > Events réservoir : coupes d'évacuation d'air en motif réglable
-      (longueur, angle, marge, espacement), rangées dans le groupe de la pièce.
+    - Atelier > Évents de réservoir : coupes d'évacuation d'air en motif
+      réglable (longueur, angle, marge, espacement), rangées dans le groupe de la pièce.
     - Atelier > Coupes en un clic : CutContour à ras si absente + 2e coupe
       pleine chair (vinyle + support) décalée vers l'extérieur, sur son calque.
     - Atelier > Recolorer le kit : toutes les couleurs listées, nouvelles
       couleurs en un clic, couleurs de coupe jamais touchées, bouton Annuler.
-    - Semer le logo refait : logo lu par son masque, copies recalées après
+    - « Semer le logo » refait : logo lu par son masque, copies recalées après
       rotation, plus aucune copie posée sur une pièce.
 
     CORRIGÉ
@@ -37,5 +37,5 @@ Texte de la release :
       il est maintenant ignoré.
 
     INSTALLATION
-    Dézipper, double-clic sur install-windows.bat (Mac : install-mac.command),
+    Dézipper, double-cliquer sur install-windows.bat (Mac : install-mac.command),
     relancer Illustrator : Fenêtre > Extensions > MXNestSpirit.
