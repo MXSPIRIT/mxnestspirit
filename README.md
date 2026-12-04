@@ -17,7 +17,7 @@ Written in a workshop that has been producing MX graphics kits since 2009.
 
 **Tabbed panel.** No more long column: a compact panel with four tabs —
 Nesting, Finishing, Workshop, Inks — that fits a laptop as well as a desktop.
-New, plain grey and petrol-blue look.
+New plain look in grey and petrol blue.
 
 **Workshop tab, three new tools:**
 - **Tank vents.** Select the part (and, if you want, a rough path around the
@@ -125,9 +125,6 @@ trial run is removed in one click.
 references, session, and the tags left in layer notes. That last one is why a
 restart of Illustrator used to be the only way out.
 
-**Document watch.** Switch files and the stale analysis is dropped instead of
-being applied to the wrong document.
-
 **Fill gauge and clearer colours.** Green above 70 % fill, orange below.
 
 **Missing parts and contacts, fixed.** During the refinement pass, a part whose
@@ -169,8 +166,8 @@ On a real 83-part kit:
 | Built-in engine | 0.800 m |
 | **Sparrow** | **0.721 m** |
 
-**Around 10 cm saved per sheet, roughly 10 %.** Over a hundred kits, ten metres
-of vinyl.
+**Around 10 cm saved per sheet, roughly 10 %.** Over a hundred kits, that is ten
+metres of vinyl.
 
 > **Sparrow is Windows-only in this release.** The bundled solver is a Windows
 > executable. On macOS the panel falls back to the built-in engine: everything
@@ -186,7 +183,7 @@ rotate together.
 - free rotation every 5 to 30°, or locked for gradient films
 - guaranteed blade gap and edge margin, never quietly reduced
 - small parts drop into the gaps between large ones, and into their holes
-- registration marks drawn afterwards, on their own locked layer
+- registration marks added afterwards, on their own locked layer
 - automatic check: no two parts may touch, and the panel says so if they do
 
 ## Install
@@ -203,9 +200,9 @@ Illustrator CC 2014 and newer.
 
 The installer turns on `PlayerDebugMode`, the Illustrator setting that lets
 **unsigned** extensions load. Commercial plugins avoid this by buying a code
-signing certificate; free projects generally don't. Once enabled it applies to
-every extension, not just this one — so keep installing only extensions whose
-source you can read.
+signing certificate; free projects generally don't. Once enabled, it applies to
+every extension, not just this one — so only install extensions whose source
+you can read.
 
 The panel itself does nothing hidden: it reads the paths of your open document,
 computes, moves the objects, draws circles on a layer. It never accesses the
@@ -229,7 +226,7 @@ Changed a setting? Run nesting again. Changed the document? Analyse again.
 Two buttons:
 
 - **Full nesting** — Sparrow searches, the built-in engine stands by as a
-  fallback. One to two minutes, and the one that saves vinyl.
+  fallback. One to two minutes: this is the one that saves vinyl.
 - **Nesting V10 only** — the built-in engine alone, a few seconds, for a quick
   look.
 
@@ -249,8 +246,8 @@ far, updated live from the solver's own progress.
 ### When nothing is found
 
 Click **What's in this file?** — it lists the spot colours and the stroke colours
-actually present. Then select one cut contour in Illustrator and choose
-"Same colour as the selected path".
+actually present. Then select one cut contour in Illustrator, choose
+"Same colour as the selected path" and analyse again.
 
 ## How a part is recognised
 
@@ -266,7 +263,8 @@ mask: whatever falls outside the mask is not printed, so it does not count.
 
 ## Bleed
 
-Set a value in millimetres and click **Add bleed**. The part's clipping mask is
+In the Finishing tab, choose "Grow the mask (bleed)", set a value in
+millimetres and click **Apply offset**. The part's clipping mask is
 enlarged by that amount, so the printed artwork runs past the cut contour. The
 cut line itself never moves — the blade still cuts where you drew it.
 
@@ -275,7 +273,7 @@ don't. A part with no clipping mask is left untouched and reported: with no
 mask there is nothing to enlarge, and stretching the artwork itself would
 distort it.
 
-Keep **Count in the gap** ticked unless you know what you are doing. Two
+Keep **Count the offset in the blade gap** ticked unless you know what you are doing. Two
 neighbouring parts that each overhang by 2 mm need 4 mm more between them, or
 one part's bleed prints over the other's cut.
 
