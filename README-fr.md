@@ -20,7 +20,7 @@ onglets — Nesting, Finitions, Atelier, Encres — qui tient aussi bien sur un
 portable que sur une tour. Nouvel habillage sobre, gris et bleu pétrole.
 
 **Onglet Atelier, trois nouveaux outils :**
-- **Events réservoir.** Tu sélectionnes la pièce (plus, si tu veux, un tracé
+- **Évents de réservoir.** Tu sélectionnes la pièce (et, si tu veux, un tracé
   grossier autour de la zone à percer) : le panneau pose les petites coupes
   d'évacuation d'air en motif régulier. Longueur de coupe, angle du motif, marge
   au bord et espacement se règlent. Les coupes vont dans le groupe de la pièce,
@@ -34,7 +34,7 @@ portable que sur une tour. Nouvel habillage sobre, gris et bleu pétrole.
   proches peuvent être fusionnées. Les couleurs de coupe ne sont jamais
   touchées, et Annuler revient en arrière.
 
-**Semer le logo, refait.** Le logo est lu par son masque d'écrêtage et plus par
+**« Semer le logo », refait.** Le logo est lu par son masque d'écrêtage et plus par
 tout le dessin caché dessous, et chaque copie est recalée après rotation. Les
 copies ne partent plus dans tous les sens et ne se posent plus sur une pièce :
 avant, une pièce qui dépassait un peu du plan était oubliée et sa place passait
@@ -42,7 +42,7 @@ pour libre.
 
 **Corrigé.**
 - Une pièce ne sort plus de la laize : avec une marge de bord à 0, l'arrondi du
-  calcul pouvait la faire dépasser d'1 mm à droite ou à gauche.
+  calcul pouvait la faire dépasser de 1 mm à droite ou à gauche.
 - Le plan de travail descend jusqu'au bas réel des pièces posées. Il était
   parfois quelques mm trop court et les pièces du bas en dépassaient.
 - **4.4.1 :** un point d'ancrage isolé (ou un tracé vide) dans le document
@@ -121,23 +121,20 @@ veut jamais dire perdre le résultat.
 
 **Décalage, trois modes.** Nouveau tracé de coupe autour du visuel, élargir le
 tracé existant, ou élargir le masque pour un vrai fond perdu. Il lit ce qui est
-sélectionné au moment du clic, sans dépendre de l'analyse du nesting — c'est ce
-qui le faisait échouer sur les pièces venues d'un PDF.
+sélectionné au moment du clic, sans dépendre de l'analyse du nesting — c'est
+cette dépendance qui le faisait échouer sur les pièces venues d'un PDF.
 
 **Semer un logo dans la chute.** Tu sélectionnes un logo, il en pose autant de
 copies que la place le permet entre les pièces, y compris dans les creux
 fermés. Elles ne touchent jamais une pièce et n'allongent pas la planche. Elles
 vont sur leur propre calque : un essai raté se retire d'un clic.
 
-**Laizes enregistrées.** Tu écris une laize, tu cliques Garder, tu la retrouves
-dans un mois.
+**Laizes enregistrées.** Tu tapes une laize, tu cliques sur Garder, et tu la
+retrouves dans un mois.
 
 **Tout remettre à zéro.** Vide le panneau et nettoie Illustrator : références
 mémorisées, session, étiquettes laissées dans les notes des calques. C'est cette
 dernière qui obligeait à redémarrer Illustrator.
-
-**Surveillance du document.** Tu changes de fichier et l'analyse périmée est
-jetée au lieu d'être appliquée au mauvais document.
 
 **Jauge de remplissage et couleurs plus lisibles.** Verte au-dessus de 70 %,
 orange en dessous.
@@ -213,7 +210,7 @@ logos pivotent ensemble.
    **Mac** : double-clic sur `install-mac.command` (si refus : clic droit > Ouvrir)
 4. Relance Illustrator → **Fenêtre > Extensions > MXNestSpirit**
 
-Illustrator CC 2014 et plus récent.
+Illustrator CC 2014 ou plus récent.
 
 ### Sécurité — à lire avant d'installer
 
@@ -221,7 +218,7 @@ L'installeur active `PlayerDebugMode`, le réglage qui autorise Illustrator à
 charger des extensions **non signées**. Les plugins payants évitent ça en
 achetant un certificat de signature ; les projets gratuits, non. Une fois
 activé, le réglage vaut pour toutes les extensions, pas seulement celle-ci —
-donc n'installe que des extensions dont tu peux lire le code.
+donc n'installe que des extensions dont tu peux lire le code source.
 
 Le panneau ne fait rien de caché : il lit les tracés du document ouvert, calcule,
 déplace les objets, dessine des ronds sur un calque. Il ne va jamais sur
@@ -245,7 +242,7 @@ l'analyse.
 Deux boutons :
 
 - **Nesting complet** — Sparrow cherche, le moteur intégré reste en secours.
-  Une à deux minutes, et c'est lui qui économise du vinyle.
+  Une à deux minutes : c'est lui qui fait économiser du vinyle.
 - **Nesting V10 seul** — le moteur intégré seul, quelques secondes, pour un
   aperçu rapide.
 
@@ -256,17 +253,17 @@ mis à jour en direct d'après ce que le solveur annonce.
 
 | Réglage | Conseil |
 |---|---|
-| Écart lame | 1 mm si ta découpe est bien calée, 2 mm sinon |
-| Précision | 1 mm. En 2 mm, le quadrillage rajoute à lui seul 2 mm de vide entre les pièces |
-| Rotation | tous les 10°. Au-delà, plus de gain mesurable |
+| Écart de lame | 1 mm si ta découpe est bien calée, 2 mm sinon |
+| Précision | 1 mm. À 2 mm, le quadrillage ajoute à lui seul environ 2 mm de vide entre les pièces |
+| Rotation | tous les 10°. Plus fin, aucun gain mesurable |
 | Recherche | Normale au quotidien, Maximale sur les gros kits |
 | Longueur max | 0 pour un rouleau libre, ou une valeur pour brider la planche |
 
 ### Si aucune pièce n'est trouvée
 
-Clique sur **Que contient le fichier ?** : il liste les tons directs et les
+Clique sur **Que contient le fichier ?** : le panneau liste les tons directs et les
 couleurs réellement présentes. Sélectionne ensuite un contour de coupe dans
-Illustrator et choisis « Même couleur que le tracé sélectionné ».
+Illustrator, choisis « Même couleur que le tracé sélectionné » et relance l'analyse.
 
 ## Comment il reconnaît une pièce
 
@@ -282,7 +279,8 @@ par le masque : ce qui dépasse n'est pas imprimé, donc ne compte pas.
 
 ## Fond perdu
 
-Tu mets une valeur en millimètres et tu cliques **Ajouter le fond perdu**. Le
+Onglet Finitions : choisis « Élargir le masque (fond perdu) », mets une valeur en
+millimètres et clique sur **Appliquer le décalage**. Le
 masque d'écrêtage de la pièce est élargi d'autant, donc le dessin imprimé
 déborde du tracé de coupe. Le tracé de coupe, lui, ne bouge jamais : la lame
 coupe toujours là où tu l'as dessiné.
@@ -291,14 +289,14 @@ coupe toujours là où tu l'as dessiné.
 Une pièce sans masque d'écrêtage est laissée telle quelle et signalée : sans
 masque il n'y a rien à élargir, et étirer le dessin lui-même le déformerait.
 
-Laisse **Compter dans l'écart** cochée, sauf si tu sais ce que tu fais. Deux
+Laisse **Compter le décalage dans l'écart de lame** coché, sauf si tu sais ce que tu fais. Deux
 pièces voisines qui débordent chacune de 2 mm doivent s'écarter de 4 mm de
 plus, sinon le fond perdu de l'une s'imprime sur la découpe de l'autre.
 
 ## Repères de découpe
 
-Rond plein, carré plein ou angle en L. Taille, retrait et épaisseur réglables,
-posés sur un calque `Regmark` verrouillé après l'imbrication — ils ne mangent pas
+Rond plein, carré plein ou angle en L. Taille, retrait et épaisseur sont réglables ;
+les repères sont posés sur un calque `Regmark` verrouillé après l'imbrication — ils ne mangent pas
 de place dans le calcul, et le panneau prévient si une pièce en recouvre un.
 
 Deux préréglages portent de vraies cotes :
@@ -309,7 +307,7 @@ Deux préréglages portent de vraies cotes :
 
 Summa, Zünd, Roland et Gerber sont volontairement vides. Rien n'est deviné ici :
 un repère de la mauvaise taille est invisible à l'écran et fait rater une
-planche imprimée. Règle une fois d'après un fichier validé, puis Mémoriser.
+planche imprimée. Règle-les une fois d'après un fichier validé, puis clique sur Mémoriser.
 
 ## Comment ça marche dedans
 
@@ -334,7 +332,7 @@ reposer.
 - une pièce plus large que la laize est tournée automatiquement ; si elle ne
   passe toujours pas, elle est signalée et laissée en place
 - pas de miroir automatique : un kit gauche/droite garde ses deux pièces
-- pas encore de rapport de production ni de retouche manuelle après coup
+- pas encore de rapport de production, ni de retouche manuelle après coup
 - sur un PDF entièrement aplati, sans contour ni groupe, la reconnaissance des
   pièces reste approximative — aucun outil du marché ne fait mieux là-dessus
 
